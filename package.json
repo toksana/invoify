@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --dir app --dir components --dir lib --dir features",
     "analyze": "cross-env ANALYZE=true next build",
     "build:pdf-css": "node scripts/build-pdf-css.mjs",
     "prebuild": "node scripts/build-pdf-css.mjs",
@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "test": "vitest run --config features/ai-autofill/vitest.config.mts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -66,6 +67,7 @@
     "zod": "^3.22.2"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@fontsource/alex-brush": "5.1.0",
     "@fontsource/dancing-script": "5.1.0",
     "@fontsource/great-vibes": "5.1.0",
@@ -91,6 +93,7 @@
     "eslint-config-next": "15.3.8",
     "ignore-loader": "^0.1.2",
     "prettier": "3.4.2",
-    "puppeteer": "^24.10.0"
+    "puppeteer": "^24.10.0",
+    "vitest": "^4.1.12"
   }
 }
