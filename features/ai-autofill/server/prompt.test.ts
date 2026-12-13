@@ -150,6 +150,20 @@ describe("buildPrompt", () => {
         expect(prompt.indexOf(feedback)).toBeGreaterThan(prompt.indexOf(CLOSE));
     });
 
+    it.each(["", " \n "])(
+        "treats blank feedback %j as no feedback",
+        (feedback) => {
+            // Arrange
+            const text = faker.lorem.sentence();
+
+            // Act
+            const prompt = buildPrompt(text, feedback);
+
+            // Assert
+            expect(prompt).toBe(buildPrompt(text));
+        }
+    );
+
     it("keeps an empty text as an empty block", () => {
         // Arrange
         const text = "";

@@ -48,11 +48,11 @@ const neutraliseTags = (text: string): string =>
 
 /**
  * The user message: the pasted text in its delimiters and, on the retry
- * only, what was wrong with the first answer.
+ * only, what was wrong with the first answer. Blank feedback counts as none.
  */
 export const buildPrompt = (text: string, feedback?: string): string => {
     const parts = [`<${TEXT_TAG}>\n${neutraliseTags(text)}\n</${TEXT_TAG}>`];
-    if (feedback !== undefined) {
+    if (feedback !== undefined && feedback.trim() !== "") {
         parts.push(
             `Your previous answer had these problems. Fix them by re-reading the text; use null where the text does not state a value:\n${feedback}`
         );
