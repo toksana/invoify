@@ -19,6 +19,9 @@ const MAX_CAUSE_DEPTH = 5;
 const NO_OBJECT_FALLBACK =
     "The answer could not be read as an object matching the schema. Return only the requested fields.";
 
+/** How the feedback names an issue on the answer as a whole. */
+const ROOT_PATH = "(root)";
+
 /** Built once: the codes Invoify's currency dropdown offers. */
 const CURRENCY_LIST = [...SUPPORTED_CURRENCIES].sort().join(", ");
 
@@ -71,6 +74,18 @@ const findZodError = (error: unknown, depth = 0): ZodError | null => {
 };
 
 /**
+ * A zod issue path in the `FieldIssue` format: `items[0].unitPrice`, not
+ * `items.0.unitPrice`; `(root)` for an empty path.
+ */
+export const formatZodPath = (path: readonly (string | number)[]): string => {
+    const joined = path.reduce<string>((acc, segment) => {
+        if (typeof segment === "number") return `${acc}[${segment}]`;
+        return acc === "" ? segment : `${acc}.${segment}`;
+    }, "");
+    return joined === "" ? ROOT_PATH : joined;
+};
+
+/**
  * Retry feedback when the SDK produced no object: the schema issues found
  * along the `cause` chain, or a generic line for unparsable output.
  */
@@ -79,7 +94,7 @@ export const formatNoObject = (error: unknown): string => {
     if (zodError === null) return formatLines([NO_OBJECT_FALLBACK]);
     return formatLines(
         zodError.issues.map(
-            ({ path, message }) => `${path.join(".") || "(root)"}: ${message}`
+            ({ path, message }) => `${formatZodPath(path)}: ${message}`
         )
     );
 };

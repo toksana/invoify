@@ -9,6 +9,7 @@ import {
     buildPrompt,
     formatIssues,
     formatNoObject,
+    formatZodPath,
 } from "./prompt";
 
 const OPEN = "<invoice_text>";
@@ -204,7 +205,7 @@ describe("formatNoObject", () => {
 
         // Assert
         expect(feedback.split("\n")).toHaveLength(zodError.issues.length);
-        expect(feedback).toContain("- items.0: ");
+        expect(feedback).toContain("- items[0]: ");
     });
 
     it("names the root for an issue without a path", () => {
@@ -238,5 +239,54 @@ describe("formatNoObject", () => {
         // Assert
         expect(feedback.split("\n")).toHaveLength(1);
         expect(feedback).toContain("could not be read");
+    });
+});
+
+describe("formatZodPath", () => {
+    it("writes keys with dots and indexes in brackets", () => {
+        // Arrange
+        const index = faker.number.int({ min: 0, max: 99 });
+        const key = faker.database.column();
+
+        // Act
+        const path = formatZodPath(["items", index, key]);
+
+        // Assert
+        expect(path).toBe(`items[${index}].${key}`);
+    });
+
+    it("joins nested keys with dots", () => {
+        // Arrange
+        const keys = faker.helpers.multiple(() => faker.database.column(), {
+            count: { min: 1, max: 4 },
+        });
+
+        // Act
+        const path = formatZodPath(keys);
+
+        // Assert
+        expect(path).toBe(keys.join("."));
+    });
+
+    it("starts with a bracket when the path starts with an index", () => {
+        // Arrange
+        const index = faker.number.int({ min: 0, max: 99 });
+
+        // Act
+        const path = formatZodPath([index]);
+
+        // Assert
+        expect(path).toBe(`[${index}]`);
+    });
+
+    it("names the root for an empty path", () => {
+        // Arrange
+        const segments: (string | number)[] = [];
+
+        // Act
+        const path = formatZodPath(segments);
+
+        // Assert
+        expect(path).toBe("(root)");
     });
 });
