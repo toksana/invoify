@@ -44,7 +44,7 @@ const endlessChunkedPost = () => {
 describe("countChars", () => {
     it("counts code points, not UTF-16 units", () => {
         // Arrange
-        const samples = { "Счёт №1": 7, "😀😀": 2, "": 0, "a\u{1F680}b": 3 };
+        const samples = { "Fête №1": 7, "😀😀": 2, "": 0, "a\u{1F680}b": 3 };
 
         // Act
         const counts = Object.keys(samples).map(countChars);
@@ -101,8 +101,8 @@ describe("readAutofillInput", () => {
 
     it("accepts exactly MAX_TEXT_CHARS and rejects one more with 413", async () => {
         // Arrange
-        const atLimit = "Ж".repeat(MAX_TEXT_CHARS);
-        const overLimit = `${atLimit}Ж`;
+        const atLimit = "é".repeat(MAX_TEXT_CHARS);
+        const overLimit = `${atLimit}é`;
 
         // Act
         const accepted = await readAutofillInput(postText(atLimit));
