@@ -6,7 +6,7 @@
  * `data-field` attribute without translating. Line items are reported
  * separately in `items`.
  */
-const PARTY_FIELDS = [
+export const PARTY_FIELDS = [
     "name",
     "email",
     "phone",
