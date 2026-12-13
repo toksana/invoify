@@ -19,6 +19,12 @@ const MAX_CAUSE_DEPTH = 5;
 const NO_OBJECT_FALLBACK =
     "The answer could not be read as an object matching the schema. Return only the requested fields.";
 
+/**
+ * Most issue lines a retry prompt carries; the rest are counted in one line,
+ * so a long broken item list cannot blow up the prompt.
+ */
+export const MAX_FEEDBACK_LINES = 20;
+
 /** How the feedback names an issue on the answer as a whole. */
 const ROOT_PATH = "(root)";
 
@@ -60,8 +66,12 @@ export const buildPrompt = (text: string, feedback?: string): string => {
     return parts.join("\n\n");
 };
 
-const formatLines = (lines: string[]): string =>
-    lines.map((line) => `- ${line}`).join("\n");
+const formatLines = (lines: readonly string[]): string => {
+    const shown = lines.slice(0, MAX_FEEDBACK_LINES).map((line) => `- ${line}`);
+    const hidden = lines.length - shown.length;
+    if (hidden > 0) shown.push(`- …and ${hidden} more`);
+    return shown.join("\n");
+};
 
 /** Retry feedback from fields our own validation rejected. */
 export const formatIssues = (issues: readonly FieldIssue[]): string =>

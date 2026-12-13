@@ -7,6 +7,7 @@ import type { FieldIssue } from "../types";
 import {
     SYSTEM_PROMPT,
     buildPrompt,
+    MAX_FEEDBACK_LINES,
     formatIssues,
     formatNoObject,
     formatZodPath,
@@ -191,6 +192,56 @@ describe("formatIssues", () => {
         expect(lines).toHaveLength(issues.length);
         issues.forEach(({ path, reason }, index) =>
             expect(lines[index]).toBe(`- ${path}: ${reason}`)
+        );
+    });
+
+    it("never writes more than the cap plus one summary line", () => {
+        // Arrange
+        const count = faker.number.int({ min: 0, max: MAX_FEEDBACK_LINES * 3 });
+        const issues = Array.from({ length: count }, makeIssue);
+
+        // Act
+        const feedback = formatIssues(issues);
+
+        // Assert
+        const lines = feedback === "" ? [] : feedback.split("\n");
+        const hidden = Math.max(count - MAX_FEEDBACK_LINES, 0);
+        expect(lines).toHaveLength(
+            Math.min(count, MAX_FEEDBACK_LINES) + (hidden > 0 ? 1 : 0)
+        );
+    });
+
+    it("writes every issue when there are exactly as many as the cap", () => {
+        // Arrange
+        const issues = Array.from({ length: MAX_FEEDBACK_LINES }, makeIssue);
+
+        // Act
+        const feedback = formatIssues(issues);
+
+        // Assert
+        expect(feedback.split("\n")).toHaveLength(MAX_FEEDBACK_LINES);
+        expect(feedback).not.toContain("more");
+    });
+
+    it("counts the issues past the cap in a last line", () => {
+        // Arrange
+        const hidden = faker.number.int({ min: 1, max: 30 });
+        const issues = Array.from(
+            { length: MAX_FEEDBACK_LINES + hidden },
+            makeIssue
+        );
+
+        // Act
+        const feedback = formatIssues(issues);
+
+        // Assert
+        const lines = feedback.split("\n");
+        expect(lines).toHaveLength(MAX_FEEDBACK_LINES + 1);
+        expect(lines.at(-1)).toBe(`- …and ${hidden} more`);
+        expect(lines.slice(0, -1)).toEqual(
+            issues
+                .slice(0, MAX_FEEDBACK_LINES)
+                .map(({ path, reason }) => `- ${path}: ${reason}`)
         );
     });
 
