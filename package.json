@@ -18,6 +18,7 @@
     "test": "vitest run --config features/ai-autofill/vitest.config.mts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
     "@dnd-kit/core": "^6.1.0",
     "@dnd-kit/sortable": "^8.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -38,8 +39,9 @@
     "@react-email/components": "^0.0.11",
     "@react-email/render": "^0.0.9",
     "@react-email/tailwind": "^0.0.12",
-    "@types/node": "20.19.43",
+    "@types/node": "22.20.8",
     "@vercel/analytics": "^1.1.1",
+    "ai": "^7.1.5",
     "autoprefixer": "10.4.15",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
