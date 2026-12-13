@@ -43,9 +43,10 @@ const makeDeps = (overrides: Partial<AutofillDeps> = {}) => {
     };
 };
 
-const post = (body: unknown) =>
+const post = (body: unknown, signal?: AbortSignal) =>
     new NextRequest("http://localhost/api/ai-autofill", {
         method: "POST",
+        signal,
         body: typeof body === "string" ? body : JSON.stringify(body),
         headers: { "content-type": "application/json" },
     });
@@ -238,6 +239,30 @@ describe("extraction", () => {
                 outcome: "error",
                 errorName: "TypeError",
             }),
+        ]);
+    });
+    it("logs client_aborted, not timeout, when the caller goes away", async () => {
+        // Arrange
+        const caller = new AbortController();
+        const hangUntilAborted: Extractor = ({ signal }) =>
+            new Promise((_resolve, reject) => {
+                signal.addEventListener("abort", () =>
+                    reject(new DOMException("aborted", "AbortError"))
+                );
+                caller.abort();
+            });
+        const { deps, logs } = makeDeps({ extract: hangUntilAborted });
+
+        // Act
+        const response = await handleAutofill(
+            post(validBody(), caller.signal),
+            deps
+        );
+
+        // Assert
+        expect(response.status).toBe(499);
+        expect(logs).toEqual([
+            expect.objectContaining({ outcome: "client_aborted", status: 499 }),
         ]);
     });
 });

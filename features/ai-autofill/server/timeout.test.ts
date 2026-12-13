@@ -91,4 +91,66 @@ describe("withTimeout", () => {
         // Assert
         expect(result).toEqual({ status: "error", error });
     });
+    it("ends as aborted, not timeout, when the caller goes away", async () => {
+        // Arrange
+        vi.useFakeTimers();
+        const caller = new AbortController();
+        const seen: AbortSignal[] = [];
+        const task = (signal: AbortSignal): Promise<never> => {
+            seen.push(signal);
+            return never();
+        };
+
+        // Act
+        const pending = withTimeout(task, BUDGET_MS, caller.signal);
+        caller.abort();
+        const result = await pending;
+
+        // Assert
+        expect(result).toEqual({ status: "aborted" });
+        expect(seen[0]?.aborted).toBe(true);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("ends as aborted when the caller left before the task started", async () => {
+        // Arrange
+        const caller = new AbortController();
+        caller.abort();
+
+        // Act
+        const result = await withTimeout(never, BUDGET_MS, caller.signal);
+
+        // Assert
+        expect(result).toEqual({ status: "aborted" });
+    });
+
+    it("still times out when a caller signal is given but stays open", async () => {
+        // Arrange
+        vi.useFakeTimers();
+        const caller = new AbortController();
+
+        // Act
+        const pending = withTimeout(never, BUDGET_MS, caller.signal);
+        await vi.advanceTimersByTimeAsync(BUDGET_MS);
+
+        // Assert
+        expect(await pending).toEqual({ status: "timeout" });
+        expect(caller.signal.aborted).toBe(false);
+    });
+
+    it("returns the value when the caller stays", async () => {
+        // Arrange
+        const caller = new AbortController();
+        const value = faker.number.int();
+
+        // Act
+        const result = await withTimeout(
+            async () => value,
+            BUDGET_MS,
+            caller.signal
+        );
+
+        // Assert
+        expect(result).toEqual({ status: "ok", value });
+    });
 });

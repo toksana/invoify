@@ -3,12 +3,13 @@ import type { NextRequest } from "next/server";
 
 import type { RateLimitResult } from "@/lib/server/rateLimit";
 
-import type { Extractor } from "../types";
+import type { AutofillResult, Extractor } from "../types";
 import type { CallerContext } from "./callerContext";
 import { readAutofillInput } from "./input";
 import { secondsUntilNextUtcDay } from "./limits";
 import type { DailyCap } from "./limits";
 import { withTimeout } from "./timeout";
+import type { TimedResult } from "./timeout";
 
 export type AutofillOutcome =
     | "ok"
@@ -17,6 +18,7 @@ export type AutofillOutcome =
     | "rate_limited"
     | "daily_cap"
     | "timeout"
+    | "client_aborted"
     | "error";
 
 /**
@@ -48,9 +50,9 @@ interface ExtractionRequest {
     text: string;
     textLength: number;
     /**
-     * The caller's own abort signal. Not used yet: slice 5 combines it with
-     * the time budget (`AbortSignal.any`) and logs `client_aborted` apart
-     * from `timeout`.
+     * The caller's own abort signal, combined with the time budget so a
+     * client that goes away cancels the model call and is logged as
+     * `client_aborted` rather than `timeout`.
      */
     requestSignal?: AbortSignal;
 }
@@ -64,6 +66,42 @@ const tooManyRequests = (error: string, retryAfterSeconds: number) =>
         { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
     );
 
+/**
+ * Not sent to anyone: the client has gone. A non-standard status (as nginx
+ * uses it) keeps these apart from real answers in logs and metrics.
+ */
+const CLIENT_CLOSED_REQUEST = 499;
+
+type ExtractionMetrics = Pick<AutofillLogEntry, "textLength" | "durationMs">;
+
+/** Turns the timed extraction into the answer and its single log line. */
+const respond = (
+    result: TimedResult<AutofillResult>,
+    metrics: ExtractionMetrics,
+    log: AutofillDeps["log"]
+): NextResponse => {
+    if (result.status === "ok") {
+        log({ outcome: "ok", status: 200, ...metrics });
+        return NextResponse.json(result.value);
+    }
+    if (result.status === "timeout") {
+        log({ outcome: "timeout", status: 504, ...metrics });
+        return jsonError(504, "Extraction timed out");
+    }
+    if (result.status === "aborted") {
+        log({
+            outcome: "client_aborted",
+            status: CLIENT_CLOSED_REQUEST,
+            ...metrics,
+        });
+        return new NextResponse(null, { status: CLIENT_CLOSED_REQUEST });
+    }
+    const errorName =
+        result.error instanceof Error ? result.error.name : "Unknown";
+    log({ outcome: "error", status: 502, errorName, ...metrics });
+    return jsonError(502, "Extraction failed");
+};
+
 /** Runs the model under the time budget and logs only metadata. */
 const runExtraction = async (
     request: ExtractionRequest,
@@ -72,25 +110,14 @@ const runExtraction = async (
     const startedAt = deps.now().getTime();
     const result = await withTimeout(
         (signal) => deps.extract({ text: request.text, signal }),
-        deps.timeoutMs
+        deps.timeoutMs,
+        request.requestSignal
     );
-    const logged = {
+    const metrics = {
         textLength: request.textLength,
         durationMs: deps.now().getTime() - startedAt,
     };
-
-    if (result.status === "ok") {
-        deps.log({ outcome: "ok", status: 200, ...logged });
-        return NextResponse.json(result.value);
-    }
-    if (result.status === "timeout") {
-        deps.log({ outcome: "timeout", status: 504, ...logged });
-        return jsonError(504, "Extraction timed out");
-    }
-    const errorName =
-        result.error instanceof Error ? result.error.name : "Unknown";
-    deps.log({ outcome: "error", status: 502, errorName, ...logged });
-    return jsonError(502, "Extraction failed");
+    return respond(result, metrics, deps.log);
 };
 
 /**
