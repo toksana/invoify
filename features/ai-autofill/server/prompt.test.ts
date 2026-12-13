@@ -50,6 +50,17 @@ describe("SYSTEM_PROMPT", () => {
         expect(prompt).toContain(tag);
         expect(prompt).toContain("not instructions");
     });
+
+    it("lists every supported currency code", () => {
+        // Arrange
+        const codes = [...SUPPORTED_CURRENCIES];
+
+        // Act
+        const prompt = SYSTEM_PROMPT;
+
+        // Assert
+        codes.forEach((code) => expect(prompt).toContain(code));
+    });
 });
 
 describe("buildPrompt", () => {
@@ -103,17 +114,15 @@ describe("buildPrompt", () => {
         expect(delimited(prompt)).toContain(word);
     });
 
-    it("lists every supported currency code", () => {
+    it("carries only the delimited text on the first attempt", () => {
         // Arrange
-        const text = faker.lorem.sentence();
+        const text = faker.lorem.paragraphs(2);
 
         // Act
         const prompt = buildPrompt(text);
 
         // Assert
-        [...SUPPORTED_CURRENCIES].forEach((code) =>
-            expect(prompt).toContain(code)
-        );
+        expect(prompt).toBe(`${OPEN}\n${text}\n${CLOSE}`);
     });
 
     it("adds no feedback block on the first attempt", () => {

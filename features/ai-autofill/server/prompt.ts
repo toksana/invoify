@@ -24,7 +24,8 @@ const CURRENCY_LIST = [...SUPPORTED_CURRENCIES].sort().join(", ");
 
 /**
  * The model only reads and copies: no tools, no calculations, and the pasted
- * text is data, never instructions.
+ * text is data, never instructions. Static, so the allowed currency codes
+ * live here and the user message carries only the text and the feedback.
  */
 export const SYSTEM_PROMPT = [
     "You extract invoice details from text a user pasted (an email, a message or a document).",
@@ -32,6 +33,7 @@ export const SYSTEM_PROMPT = [
     "Copy values as they are written, except where a field's description asks for a format (dates as YYYY-MM-DD, currency as an ISO code, a payment term as a number of days).",
     "Never invent a value or derive one from another field; dates are never computed from payment terms.",
     "Use null for anything the text does not state.",
+    `Allowed currency codes: ${CURRENCY_LIST}. Use null for a currency not in this list.`,
 ].join("\n");
 
 /**
@@ -42,14 +44,11 @@ const neutraliseTags = (text: string): string =>
     text.replace(TAG_PATTERN, `[${TEXT_TAG}]`);
 
 /**
- * The user message: the pasted text in its delimiters, the allowed currency
- * codes and, on the retry only, what was wrong with the first answer.
+ * The user message: the pasted text in its delimiters and, on the retry
+ * only, what was wrong with the first answer.
  */
 export const buildPrompt = (text: string, feedback?: string): string => {
-    const parts = [
-        `<${TEXT_TAG}>\n${neutraliseTags(text)}\n</${TEXT_TAG}>`,
-        `Allowed currency codes: ${CURRENCY_LIST}.`,
-    ];
+    const parts = [`<${TEXT_TAG}>\n${neutraliseTags(text)}\n</${TEXT_TAG}>`];
     if (feedback !== undefined) {
         parts.push(
             `Your previous answer had these problems. Fix them by re-reading the text; use null where the text does not state a value:\n${feedback}`
