@@ -11,7 +11,11 @@ export type { DueDate } from "./normalize/date";
  * say why a field was left empty instead of silently dropping it.
  */
 export interface FieldIssue {
-    /** Form path, e.g. `sender.email` or `details.items[2].unitPrice`. */
+    /**
+     * Form path of a field (`sender.email`), or `items[i].<part>` for a line
+     * item, i being its position in the text. An item path is never a form
+     * path: a rejected item does not reach the form.
+     */
     path: string;
     reason: string;
 }
