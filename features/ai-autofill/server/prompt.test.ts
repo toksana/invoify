@@ -7,6 +7,7 @@ import type { FieldIssue } from "../types";
 import {
     SYSTEM_PROMPT,
     buildPrompt,
+    MAX_CAUSE_DEPTH,
     MAX_FEEDBACK_LINES,
     formatIssues,
     formatNoObject,
@@ -33,6 +34,13 @@ const makeIssue = (): FieldIssue => ({
     path: `${faker.helpers.arrayElement(["sender", "receiver"])}.${faker.database.column()}`,
     reason: faker.lorem.sentence(),
 });
+
+/** `cause` wrapped in `depth` errors: it ends up `depth` links down. */
+const wrapIn = (cause: unknown, depth: number): unknown =>
+    Array.from({ length: depth }).reduce<unknown>(
+        (inner) => new Error("wrapped", { cause: inner }),
+        cause
+    );
 
 const zodErrorFor = (value: unknown): ZodError => {
     const parsed = z.object({ items: z.array(z.string()) }).safeParse(value);
@@ -273,6 +281,18 @@ describe("formatNoObject", () => {
         expect(feedback).toContain("- items[0]: ");
     });
 
+    it("finds a ZodError exactly MAX_CAUSE_DEPTH links down", () => {
+        // Arrange
+        const zodError = zodErrorFor({ items: [faker.number.int()] });
+        const error = wrapIn(zodError, MAX_CAUSE_DEPTH);
+
+        // Act
+        const feedback = formatNoObject(error);
+
+        // Assert
+        expect(feedback).toContain("- items[0]: ");
+    });
+
     it("names the root for an issue without a path", () => {
         // Arrange
         const zodError = zodErrorFor(faker.lorem.word());
@@ -289,10 +309,7 @@ describe("formatNoObject", () => {
         ["a non-error", faker.lorem.word()],
         [
             "a cause chain deeper than it follows",
-            Array.from({ length: 10 }).reduce<unknown>(
-                (cause) => new Error("wrapped", { cause }),
-                zodErrorFor({})
-            ),
+            wrapIn(zodErrorFor({}), MAX_CAUSE_DEPTH + 1),
         ],
     ])("falls back to a generic line for %s", (_label, error) => {
         // Arrange

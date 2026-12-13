@@ -14,7 +14,7 @@ const TEXT_TAG = "invoice_text";
 const TAG_PATTERN = new RegExp(`<\\s*/?\\s*${TEXT_TAG}\\b(?:[^<>]*>)?`, "gi");
 
 /** Max depth of `cause` links followed when looking for a `ZodError`. */
-const MAX_CAUSE_DEPTH = 5;
+export const MAX_CAUSE_DEPTH = 5;
 
 const NO_OBJECT_FALLBACK =
     "The answer could not be read as an object matching the schema. Return only the requested fields.";
