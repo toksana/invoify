@@ -5,6 +5,7 @@ import type { RateLimitResult } from "@/lib/server/rateLimit";
 
 import type { AutofillResult, Extractor } from "../types";
 import type { CallerContext } from "./callerContext";
+import { ValidationRetryFailedError } from "./errors";
 import { readAutofillInput } from "./input";
 import { secondsUntilNextUtcDay } from "./limits";
 import type { DailyCap } from "./limits";
@@ -19,6 +20,7 @@ export type AutofillOutcome =
     | "daily_cap"
     | "timeout"
     | "client_aborted"
+    | "validation_retry_failed"
     | "error";
 
 /**
@@ -74,6 +76,12 @@ const CLIENT_CLOSED_REQUEST = 499;
 
 type ExtractionMetrics = Pick<AutofillLogEntry, "textLength" | "durationMs">;
 
+/** A failed extraction: no valid answer after the retry, or anything else. */
+const failureOutcome = (error: unknown): AutofillOutcome =>
+    error instanceof ValidationRetryFailedError
+        ? "validation_retry_failed"
+        : "error";
+
 /** Turns the timed extraction into the answer and its single log line. */
 const respond = (
     result: TimedResult<AutofillResult>,
@@ -98,7 +106,12 @@ const respond = (
     }
     const errorName =
         result.error instanceof Error ? result.error.name : "Unknown";
-    log({ outcome: "error", status: 502, errorName, ...metrics });
+    log({
+        outcome: failureOutcome(result.error),
+        status: 502,
+        errorName,
+        ...metrics,
+    });
     return jsonError(502, "Extraction failed");
 };
 

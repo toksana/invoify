@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AutofillResult, Extractor } from "../types";
+import { ValidationRetryFailedError } from "./errors";
 import { handleAutofill } from "./handler";
 import type { AutofillDeps, AutofillLogEntry } from "./handler";
 import { MAX_TEXT_CHARS, createDailyCap } from "./limits";
@@ -241,6 +242,28 @@ describe("extraction", () => {
             }),
         ]);
     });
+
+    it("logs validation_retry_failed when no answer was valid after the retry", async () => {
+        // Arrange
+        const failing: Extractor = async () => {
+            throw new ValidationRetryFailedError();
+        };
+        const { deps, logs } = makeDeps({ extract: failing });
+
+        // Act
+        const response = await handleAutofill(post(validBody()), deps);
+
+        // Assert
+        expect(response.status).toBe(502);
+        expect(logs).toEqual([
+            expect.objectContaining({
+                outcome: "validation_retry_failed",
+                status: 502,
+                errorName: "ValidationRetryFailedError",
+            }),
+        ]);
+    });
+
     it("logs client_aborted, not timeout, when the caller goes away", async () => {
         // Arrange
         const caller = new AbortController();
