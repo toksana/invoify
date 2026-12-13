@@ -2,6 +2,7 @@ import { faker } from "@faker-js/faker";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DAILY_CAP_CODE } from "../protocol";
 import type { AutofillResult, Extractor } from "../types";
 import { ValidationRetryFailedError } from "./errors";
 import { handleAutofill } from "./handler";
@@ -113,6 +114,7 @@ describe("rate and spend limits", () => {
         // Assert
         expect(response.status).toBe(429);
         expect(response.headers.get("Retry-After")).toBe("42");
+        expect(await response.json()).toEqual({ error: "Too many requests" });
         expect(request.bodyUsed).toBe(false);
         expect(extract).not.toHaveBeenCalled();
     });
@@ -150,6 +152,10 @@ describe("rate and spend limits", () => {
         // Assert
         expect(first.status).toBe(200);
         expect(second.status).toBe(429);
+        expect(await second.json()).toEqual({
+            error: "Daily limit reached",
+            code: DAILY_CAP_CODE,
+        });
         expect(extract).toHaveBeenCalledTimes(1);
     });
 

@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 import type { RateLimitResult } from "@/lib/server/rateLimit";
 
+import { DAILY_CAP_CODE } from "../protocol";
 import type { AutofillResult, Extractor } from "../types";
 import type { CallerContext } from "./callerContext";
 import { ValidationRetryFailedError } from "./errors";
@@ -62,11 +63,20 @@ interface ExtractionRequest {
 const jsonError = (status: number, error: string): NextResponse =>
     NextResponse.json({ error }, { status });
 
-const tooManyRequests = (error: string, retryAfterSeconds: number) =>
-    NextResponse.json(
-        { error },
-        { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
-    );
+/** A `429` body: the text for people, and a `code` for the client when set. */
+interface TooManyRequestsBody {
+    error: string;
+    code?: typeof DAILY_CAP_CODE;
+}
+
+const tooManyRequests = (
+    body: TooManyRequestsBody,
+    retryAfterSeconds: number
+): NextResponse =>
+    NextResponse.json(body, {
+        status: 429,
+        headers: { "Retry-After": String(retryAfterSeconds) },
+    });
 
 /**
  * Not sent to anyone: the client has gone. A non-standard status (as nginx
@@ -149,7 +159,10 @@ export const handleAutofill = async (
     const rate = deps.rateLimit(caller.clientKey);
     if (!rate.allowed) {
         deps.log({ outcome: "rate_limited", status: 429 });
-        return tooManyRequests("Too many requests", rate.retryAfterSeconds);
+        return tooManyRequests(
+            { error: "Too many requests" },
+            rate.retryAfterSeconds
+        );
     }
 
     const input = await readAutofillInput(req);
@@ -169,7 +182,7 @@ export const handleAutofill = async (
             textLength: input.chars,
         });
         return tooManyRequests(
-            "Daily limit reached",
+            { error: "Daily limit reached", code: DAILY_CAP_CODE },
             secondsUntilNextUtcDay(deps.now())
         );
     }
