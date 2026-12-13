@@ -135,7 +135,7 @@ describe("buildPrompt", () => {
         const prompt = buildPrompt(text);
 
         // Assert
-        expect(prompt).not.toContain("previous answer");
+        expect(prompt).not.toContain("first attempt at this text");
     });
 
     it("appends the feedback after the text on the retry", () => {
@@ -147,7 +147,7 @@ describe("buildPrompt", () => {
         const prompt = buildPrompt(text, feedback);
 
         // Assert
-        expect(prompt).toContain("previous answer");
+        expect(prompt).toContain("first attempt at this text");
         expect(prompt.indexOf(feedback)).toBeGreaterThan(prompt.indexOf(CLOSE));
     });
 

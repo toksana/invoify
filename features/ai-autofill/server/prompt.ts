@@ -60,7 +60,7 @@ export const buildPrompt = (text: string, feedback?: string): string => {
     const parts = [`<${TEXT_TAG}>\n${neutraliseTags(text)}\n</${TEXT_TAG}>`];
     if (feedback !== undefined && feedback.trim() !== "") {
         parts.push(
-            `Your previous answer had these problems. Fix them by re-reading the text; use null where the text does not state a value:\n${feedback}`
+            `A first attempt at this text had these problems. Re-read the text and fix them; use null where the text does not state a value:\n${feedback}`
         );
     }
     return parts.join("\n\n");
