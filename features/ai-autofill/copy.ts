@@ -150,3 +150,43 @@ export const COPY = {
             ? `Too many requests. Try again in ${secondCount(retryAfterSeconds)}.`
             : REQUEST_ERRORS[kind],
 } as const;
+
+const count = (n: number, one: string, many: string): string =>
+    `${n} ${n === 1 ? one : many}`;
+
+const formatCount = (n: number): string => n.toLocaleString("en-US");
+
+/** The panel's static text and its small formatted strings. */
+export const PANEL_COPY = {
+    title: "Autofill from text",
+    textLabel: "Client email or message",
+    placeholder: "Paste the client's email or message here",
+    privacy:
+        "Text is sent to Anthropic to extract invoice fields. This app does not save or log it.",
+    counter: (chars: number, max: number): string =>
+        `${formatCount(chars)} / ${formatCount(max)}`,
+    tooLong: (max: number): string =>
+        `The text is too long. Shorten it to ${formatCount(max)} characters or fewer.`,
+    extract: "Extract fields",
+    processing: "Processing...",
+    cancel: "Cancel",
+    willFill: "Will be filled",
+    nothingToFill: "Nothing in this text can fill the form.",
+    lineItems: (n: number): string => count(n, "line item", "line items"),
+    itemsQuestion:
+        "The form already has line items. What should happen to them?",
+    replaceRows: "Replace current rows",
+    appendRows: "Append rows",
+    apply: "Apply to form",
+    discard: "Discard",
+    notFound: "Not found in text",
+    ambiguous: "Ambiguous: check manually",
+    invalid: "Invalid: not filled",
+    filledByAi: "Filled by AI",
+    onStep: (stepLabel: string): string => `On ${stepLabel}`,
+    allEdited: "You have changed every field the AI filled.",
+    another: "Autofill another text",
+    retry: "Try again",
+    filledCount: (n: number): string =>
+        `${count(n, "field", "fields")} filled by AI`,
+} as const;

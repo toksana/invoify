@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { WIZARD_STEP_COUNT } from "@/lib/wizardSteps";
 
-import { COPY, FIELD_LABELS, STEP_LABELS, dayCount } from "./copy";
+import { COPY, FIELD_LABELS, PANEL_COPY, STEP_LABELS, dayCount } from "./copy";
 import type { CountBaseKind, RequestErrorKind } from "./copy";
 import { AUTOFILL_FIELDS } from "./fields";
 
@@ -188,5 +188,39 @@ describe("COPY.fieldLabel", () => {
 
         // Assert
         expect(labels).toEqual([path, "Item 1: sku"]);
+    });
+});
+
+describe("PANEL_COPY", () => {
+    it.each([
+        [0, "0 / 12,000"],
+        [1234, "1,234 / 12,000"],
+        [12000, "12,000 / 12,000"],
+    ])("counts %d characters with thousands separators", (chars, text) => {
+        // Arrange & Act
+        const counter = PANEL_COPY.counter(chars, 12_000);
+
+        // Assert
+        expect(counter).toBe(text);
+    });
+
+    it.each([
+        [1, "1 line item", "1 field filled by AI"],
+        [2, "2 line items", "2 fields filled by AI"],
+        [0, "0 line items", "0 fields filled by AI"],
+    ])("pluralizes %d", (n, items, fields) => {
+        // Arrange & Act
+        const texts = [PANEL_COPY.lineItems(n), PANEL_COPY.filledCount(n)];
+
+        // Assert
+        expect(texts).toEqual([items, fields]);
+    });
+
+    it("names the limit in the too-long message", () => {
+        // Arrange & Act
+        const message = PANEL_COPY.tooLong(12_000);
+
+        // Assert
+        expect(message).toContain("12,000 characters");
     });
 });
