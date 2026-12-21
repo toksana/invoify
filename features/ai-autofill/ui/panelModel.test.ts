@@ -5,11 +5,13 @@ import { COPY, STEP_LABELS } from "../copy";
 import { AUTOFILL_FIELDS } from "../fields";
 import type { AutofillField } from "../fields";
 import { CHARGE_TYPE_PATHS, mapResult } from "../mapper";
+import type { ItemsMode } from "../applyToForm";
 import type { MapOptions, MappedAutofill } from "../mapper";
 import { MAX_TEXT_CHARS } from "../protocol";
 import type { AutofillResult, Charge, FieldIssue } from "../types";
 import {
     issueGroups,
+    itemsModeToApply,
     markedItemCount,
     markedRows,
     stepOfPath,
@@ -355,5 +357,39 @@ describe("markedItemCount", () => {
 
         // Assert
         expect(counts).toEqual([0, 0]);
+    });
+});
+
+describe("itemsModeToApply", () => {
+    const MODES: readonly ItemsMode[] = ["replace", "append"];
+
+    it("waits for the user while the form has real rows and nothing is chosen", () => {
+        // Arrange
+        const askItemsMode = true;
+
+        // Act
+        const mode = itemsModeToApply(askItemsMode, null);
+
+        // Assert
+        expect(mode).toBeNull();
+    });
+
+    it("uses exactly the user's choice when one is needed", () => {
+        // Arrange & Act
+        const modes = MODES.map((chosen) => itemsModeToApply(true, chosen));
+
+        // Assert
+        expect(modes).toEqual(MODES);
+    });
+
+    it("never waits when the form has no real rows", () => {
+        // Arrange
+        const choices: readonly (ItemsMode | null)[] = [null, ...MODES];
+
+        // Act
+        const modes = choices.map((chosen) => itemsModeToApply(false, chosen));
+
+        // Assert
+        modes.forEach((mode) => expect(mode).not.toBeNull());
     });
 });

@@ -1,5 +1,6 @@
 import { WIZARD_STEPS } from "@/lib/wizardSteps";
 
+import type { ItemsMode } from "../applyToForm";
 import { COPY, STEP_LABELS } from "../copy";
 import { localIsoDate } from "../localDate";
 import { CHARGE_TYPE_PATHS } from "../mapper";
@@ -157,3 +158,14 @@ export const markedItemCount = (paths: readonly string[]): number =>
             return match === null ? [] : [match[1]];
         })
     ).size;
+
+/**
+ * The items mode an apply uses, or `null` while it must wait for the user.
+ * When the form has real rows (`askItemsMode`), only the user's own choice
+ * counts: nothing is preselected, so Apply never drops their rows by
+ * default. Without real rows both modes write the same rows.
+ */
+export const itemsModeToApply = (
+    askItemsMode: boolean,
+    chosen: ItemsMode | null
+): ItemsMode | null => (askItemsMode ? chosen : (chosen ?? "replace"));
