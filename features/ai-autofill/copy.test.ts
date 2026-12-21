@@ -1,8 +1,11 @@
 import { faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
-import { COPY, dayCount } from "./copy";
+import { WIZARD_STEP_COUNT } from "@/lib/wizardSteps";
+
+import { COPY, FIELD_LABELS, STEP_LABELS, dayCount } from "./copy";
 import type { CountBaseKind, RequestErrorKind } from "./copy";
+import { AUTOFILL_FIELDS } from "./fields";
 
 describe("dayCount", () => {
     it.each([
@@ -115,5 +118,75 @@ describe("COPY.requestError", () => {
 
         // Assert
         expect(message).toBe(COPY.requestError("daily_cap"));
+    });
+});
+
+describe("FIELD_LABELS", () => {
+    it("gives every autofill field its own label", () => {
+        // Arrange
+        const labels = AUTOFILL_FIELDS.map((field) => FIELD_LABELS[field]);
+
+        // Act
+        const distinct = new Set(labels);
+
+        // Assert
+        labels.forEach((label) => expect(label.trim()).not.toBe(""));
+        expect(distinct.size).toBe(AUTOFILL_FIELDS.length);
+    });
+});
+
+describe("STEP_LABELS", () => {
+    it("names every wizard step", () => {
+        // Arrange & Act
+        const count = STEP_LABELS.length;
+
+        // Assert
+        expect(count).toBe(WIZARD_STEP_COUNT);
+    });
+});
+
+describe("COPY.fieldLabel", () => {
+    it("uses the form's label for an autofill field", () => {
+        // Arrange
+        const field = faker.helpers.arrayElement(AUTOFILL_FIELDS);
+
+        // Act
+        const label = COPY.fieldLabel(field);
+
+        // Assert
+        expect(label).toBe(FIELD_LABELS[field]);
+    });
+
+    it.each([
+        ["name", "Name"],
+        ["description", "Description"],
+        ["quantity", "Quantity"],
+        ["unitPrice", "Rate"],
+    ])("numbers an item's %s from 1, in text and form paths", (part, name) => {
+        // Arrange
+        const index = faker.number.int({ min: 0, max: 50 });
+
+        // Act
+        const labels = [
+            COPY.fieldLabel(`items[${index}].${part}`),
+            COPY.fieldLabel(`details.items[${index}].${part}`),
+        ];
+
+        // Assert
+        expect(labels).toEqual([
+            `Item ${index + 1}: ${name}`,
+            `Item ${index + 1}: ${name}`,
+        ]);
+    });
+
+    it("shows an unknown path or item part as is", () => {
+        // Arrange
+        const path = `details.${faker.lorem.word()}`;
+
+        // Act
+        const labels = [COPY.fieldLabel(path), COPY.fieldLabel("items[0].sku")];
+
+        // Assert
+        expect(labels).toEqual([path, "Item 1: sku"]);
     });
 });

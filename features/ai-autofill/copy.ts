@@ -8,6 +8,9 @@
  * reasons are not here: they are part of the endpoint's answer.
  */
 
+import { PARTY_FIELDS } from "./fields";
+import type { AutofillField } from "./fields";
+
 /** Which day a relative due term was counted from. */
 export type CountBaseKind = "textInvoiceDate" | "formInvoiceDate" | "today";
 
@@ -60,7 +63,77 @@ const REQUEST_ERRORS = {
     aborted: "The request was cancelled.",
 } as const satisfies Record<RequestErrorKind, string>;
 
+/** Invoify's own English labels, so the panel names fields as the form does. */
+const PARTY_LABELS = {
+    name: "Name",
+    email: "Email",
+    phone: "Phone",
+    address: "Address",
+    city: "City",
+    zipCode: "Zip",
+    country: "Country",
+} as const satisfies Record<(typeof PARTY_FIELDS)[number], string>;
+
+const partyLabels = (
+    party: "sender" | "receiver",
+    heading: string
+): [string, string][] =>
+    PARTY_FIELDS.map((field) => [
+        `${party}.${field}`,
+        `${heading}: ${PARTY_LABELS[field]}`,
+    ]);
+
+export const FIELD_LABELS = Object.fromEntries([
+    ...partyLabels("sender", "Bill From"),
+    ...partyLabels("receiver", "Bill To"),
+    ["details.invoiceNumber", "Invoice Number"],
+    ["details.invoiceDate", "Issue Date"],
+    ["details.dueDate", "Due Date"],
+    ["details.currency", "Currency"],
+    ["details.paymentTerms", "Payment Terms"],
+    ["details.discountDetails.amount", "Discount"],
+    ["details.taxDetails.amount", "Tax"],
+    ["details.shippingDetails.cost", "Shipping"],
+]) as Readonly<Record<AutofillField, string>>;
+
+/** Invoify's wizard step labels, by step index. */
+export const STEP_LABELS = [
+    "From & To",
+    "Invoice Details",
+    "Line Items",
+    "Payment Info",
+    "Summary",
+] as const;
+
+const ITEM_PART_LABELS: Readonly<Record<string, string>> = {
+    name: "Name",
+    description: "Description",
+    quantity: "Quantity",
+    unitPrice: "Rate",
+};
+
+/** `items[i].<part>` (source index) or `details.items[i].<part>` (form). */
+const ITEM_PATH = /^(?:details\.)?items\[(\d+)\]\.(\w+)$/;
+
+const isAutofillField = (path: string): path is AutofillField =>
+    Object.hasOwn(FIELD_LABELS, path);
+
+/**
+ * A field's label for the panel: "Bill To: Email", "Item 2: Rate". A path
+ * the panel does not know is shown as is rather than dropped.
+ */
+const fieldLabel = (path: string): string => {
+    if (isAutofillField(path)) return FIELD_LABELS[path];
+    const item = ITEM_PATH.exec(path);
+    if (item === null) return path;
+    const [, index, part] = item;
+    return `Item ${Number(index) + 1}: ${ITEM_PART_LABELS[part] ?? part}`;
+};
+
 export const COPY = {
+    fieldLabel,
+    /** `safeApplyAutofill` failed: nothing was written. */
+    applyFailed: "The answer could not be applied. Nothing was changed.",
     /** Shown next to a due date the mapper computed from a relative term. */
     dueDateNote: ({ phrase, days, base }: DueDateNoteInput): string =>
         `Computed from "${phrase ?? dayCount(days)}": ` +
