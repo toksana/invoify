@@ -66,6 +66,7 @@ const DatePickerFormField = ({ name, label }: DatePickerFormFieldProps) => {
                                         <FormControl>
                                             <Button
                                                 variant={"outline"}
+                                                data-field={name}
                                                 className={cn(
                                                     "w-full justify-start font-normal",
                                                     !field.value &&

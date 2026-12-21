@@ -20,6 +20,9 @@ import {
 // Contexts
 import { useTranslationContext } from "@/contexts/TranslationContext";
 
+// Features
+import { AiAutofillMount } from "@/features/ai-autofill/ui/AiAutofillMount";
+
 const InvoiceForm = () => {
     const { _t } = useTranslationContext();
 
@@ -77,6 +80,8 @@ const InvoiceForm = () => {
                         {invoiceNumberLabel}
                     </span>
                 </div>
+
+                <AiAutofillMount />
 
                 {/*
                  * react-use-wizard is gone; the active step lives in

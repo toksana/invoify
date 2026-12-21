@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "next lint --dir app --dir components --dir lib --dir features",
     "analyze": "cross-env ANALYZE=true next build",
     "build:pdf-css": "node scripts/build-pdf-css.mjs",
     "prebuild": "node scripts/build-pdf-css.mjs",
@@ -14,9 +14,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "test": "vitest run --config features/ai-autofill/vitest.config.mts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
     "@dnd-kit/core": "^6.1.0",
     "@dnd-kit/sortable": "^8.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -37,8 +39,9 @@
     "@react-email/components": "^0.0.11",
     "@react-email/render": "^0.0.9",
     "@react-email/tailwind": "^0.0.12",
-    "@types/node": "20.6.2",
+    "@types/node": "22.20.8",
     "@vercel/analytics": "^1.1.1",
+    "ai": "^7.1.5",
     "autoprefixer": "10.4.15",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
@@ -63,9 +66,10 @@
     "typescript": "5.2.2",
     "use-debounce": "^10.0.0",
     "xml2js": "^0.6.2",
-    "zod": "^3.22.2"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@fontsource/alex-brush": "5.1.0",
     "@fontsource/dancing-script": "5.1.0",
     "@fontsource/great-vibes": "5.1.0",
@@ -87,10 +91,12 @@
     "@types/react-signature-canvas": "^1.0.4",
     "@types/xml2js": "^0.4.13",
     "cross-env": "^7.0.3",
+    "esbuild": "^0.28.2",
     "eslint": "9.18.0",
     "eslint-config-next": "15.3.8",
     "ignore-loader": "^0.1.2",
     "prettier": "3.4.2",
-    "puppeteer": "^24.10.0"
+    "puppeteer": "^24.10.0",
+    "vitest": "^4.1.12"
   }
 }

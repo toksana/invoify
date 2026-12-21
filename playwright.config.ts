@@ -28,7 +28,10 @@ export default defineConfig({
     projects: [
         {
             name: "desktop",
-            use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+            use: {
+                ...devices["Desktop Chrome"],
+                viewport: { width: 1440, height: 900 },
+            },
         },
         {
             /*
@@ -59,5 +62,20 @@ export default defineConfig({
         timeout: 5 * 60 * 1000,
         stdout: "pipe",
         stderr: "pipe",
+        env: {
+            /*
+             * The AI autofill panel is mounted for every test, so the smoke
+             * tests (render loop, 375px overflow) also cover the page with it.
+             * A NEXT_PUBLIC_ variable is inlined by `next build`, which is why
+             * it goes to the server command and not to the tests.
+             */
+            NEXT_PUBLIC_AI_AUTOFILL_ENABLED: "true",
+            /*
+             * The endpoint stays off: e2e/ai-autofill.spec.ts mocks it in the
+             * browser, so a missed mock answers 404 instead of calling the
+             * model with a developer's key from .env.local.
+             */
+            AI_AUTOFILL_ENABLED: "false",
+        },
     },
 });
