@@ -18,8 +18,12 @@ export const MAX_BODY_BYTES =
 export const RATE_LIMIT_REQUESTS = 10;
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 
-/** Global model calls per UTC day across all callers on one instance. */
-export const DAILY_REQUEST_CAP = 300;
+/**
+ * Global model calls per UTC day across all callers on one instance. A
+ * request takes one unit before its first call and one more before a
+ * validation retry (see `createDefaultDeps`).
+ */
+export const DAILY_MODEL_CALL_CAP = 300;
 
 /**
  * Shared time budget for the model call and its single retry. Kept below the
