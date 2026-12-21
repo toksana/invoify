@@ -68,25 +68,42 @@ export const retryFeedback = (attempt: Attempt): string | undefined => {
     return invalidFields.length > 0 ? formatIssues(invalidFields) : undefined;
 };
 
-/**
- * The retry's answer when it parsed, else the first one (its valid fields
- * survive); throws when neither produced an object.
- */
-export const pickResult = (first: Attempt, retry: Attempt): AutofillResult => {
-    if (retry.status === "parsed") return retry.result;
+/** The first answer (its valid fields survive); throws when it has no object. */
+const firstOrFail = (first: Attempt): AutofillResult => {
     if (first.status === "parsed") return first.result;
     throw new ValidationRetryFailedError();
 };
 
+/**
+ * The retry's answer when it parsed, else the first one; throws when
+ * neither produced an object.
+ */
+export const pickResult = (first: Attempt, retry: Attempt): AutofillResult =>
+    retry.status === "parsed" ? retry.result : firstOrFail(first);
+
+export interface ExtractorDeps {
+    generate: Generate;
+    /**
+     * Asked only when a retry is needed, right before that second model
+     * call; false skips it and the first answer stands. Production wiring
+     * counts the retry against the daily cap here, so the cap counts model
+     * calls, not requests.
+     */
+    allowRetry?: () => boolean;
+}
+
+const ALWAYS = (): boolean => true;
+
 /** The model extractor: one call and at most one validation retry. */
 export const createExtractor =
-    ({ generate }: { generate: Generate }): Extractor =>
+    ({ generate, allowRetry = ALWAYS }: ExtractorDeps): Extractor =>
     async ({ text, signal }) => {
         const first = await runAttempt({ generate, text, signal });
         const feedback = retryFeedback(first);
         if (feedback === undefined && first.status === "parsed") {
             return first.result;
         }
+        if (!allowRetry()) return firstOrFail(first);
         const retry = await runAttempt({
             generate,
             text,

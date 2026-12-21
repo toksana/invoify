@@ -187,6 +187,50 @@ describe("createExtractor", () => {
         expect(result.invalidFields).toHaveLength(1);
     });
 
+    it("does not ask to retry when the first answer needs none", async () => {
+        // Arrange
+        const generate = scripted(validWire());
+        const allowRetry = vi.fn(() => true);
+
+        // Act
+        await createExtractor({ generate, allowRetry })(input());
+
+        // Assert
+        expect(allowRetry).not.toHaveBeenCalled();
+    });
+
+    it("keeps the first answer when the retry is refused", async () => {
+        // Arrange
+        const first = emptyWire({ sender: validParty(), shipping: "abc" });
+        const generate = scripted(first, validWire());
+        const allowRetry = vi.fn(() => false);
+
+        // Act
+        const result = await createExtractor({ generate, allowRetry })(input());
+
+        // Assert
+        expect(allowRetry).toHaveBeenCalledTimes(1);
+        expect(generate).toHaveBeenCalledTimes(1);
+        expect(result.values["sender.name"]).toBe(first.sender.name);
+        expect(result.invalidFields.map(({ path }) => path)).toEqual([
+            "details.shippingDetails.cost",
+        ]);
+    });
+
+    it("throws ValidationRetryFailedError when the retry is refused after no object", async () => {
+        // Arrange
+        const generate = scripted(noObject(), validWire());
+
+        // Act
+        const run = createExtractor({ generate, allowRetry: () => false })(
+            input()
+        );
+
+        // Assert
+        await expect(run).rejects.toBeInstanceOf(ValidationRetryFailedError);
+        expect(generate).toHaveBeenCalledTimes(1);
+    });
+
     it("passes the same abort signal to every call", async () => {
         // Arrange
         const generate = scripted(noObject(), validWire());
