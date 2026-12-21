@@ -18,7 +18,7 @@ import type {
  * computation is the due date from a relative term and the line total.
  */
 
-type ChargeField =
+export type ChargeField =
     | "details.discountDetails.amount"
     | "details.taxDetails.amount"
     | "details.shippingDetails.cost";
