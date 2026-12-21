@@ -205,14 +205,15 @@ export const applyToForm = (
 };
 
 export type SafeApplyResult =
-    | { ok: true; applied: AppliedMap }
+    | { ok: true; applied: AppliedMap; mapped: MappedAutofill }
     | { ok: false; errorName: string };
 
 /**
  * `mapResult` + `applyToForm` that never throws. Everything that can throw
  * on a bad answer (`mapResult`'s `RangeError`, a wrong shape) runs before
  * the first write, so a failure leaves the form untouched. Only the error's
- * name comes back: its message may quote pasted values.
+ * name comes back: its message may quote pasted values. On success the
+ * mapping it wrote comes back too, for the panel's "Filled by AI" list.
  */
 export const safeApplyAutofill = (
     target: ApplyTarget,
@@ -222,7 +223,11 @@ export const safeApplyAutofill = (
 ): SafeApplyResult => {
     try {
         const mapped = mapResult(result, mapOptions);
-        return { ok: true, applied: applyToForm(target, mapped, mode) };
+        return {
+            ok: true,
+            applied: applyToForm(target, mapped, mode),
+            mapped,
+        };
     } catch (error) {
         if (error instanceof Error) return { ok: false, errorName: error.name };
         return { ok: false, errorName: "UnknownError" };

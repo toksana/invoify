@@ -611,7 +611,11 @@ describe("safeApplyAutofill", () => {
         );
 
         // Assert
-        expect(outcome).toEqual({ ok: true, applied: expected });
+        expect(outcome).toEqual({
+            ok: true,
+            applied: expected,
+            mapped: mapResult(answer, OPTIONS),
+        });
         expect(safe.calls).toEqual(direct.calls);
     });
 });
