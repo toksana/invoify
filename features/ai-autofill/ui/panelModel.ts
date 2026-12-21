@@ -1,0 +1,139 @@
+import { WIZARD_STEPS } from "@/lib/wizardSteps";
+
+import { COPY, STEP_LABELS } from "../copy";
+import { localIsoDate } from "../localDate";
+import { CHARGE_TYPE_PATHS } from "../mapper";
+import type { ChargeField, FormEntry, MappedAutofill } from "../mapper";
+import { MAX_TEXT_CHARS, countChars } from "../protocol";
+import type { AutofillResult, FieldIssue } from "../types";
+
+/**
+ * What the panel shows, worked out without React: the rows of "Will be
+ * filled" / "Filled by AI", the issue lists, the wizard step of each field
+ * and the state of the pasted text.
+ */
+
+export interface SummaryRow {
+    path: string;
+    label: string;
+    value: string;
+    /** How the value was derived ("Computed from "Net 30": …"). */
+    note?: string;
+    /** Wizard step that holds the field; `undefined` if none does. */
+    step: number | undefined;
+    stepLabel: string | undefined;
+}
+
+export interface IssueRow {
+    path: string;
+    label: string;
+    /** The server's reason; `undefined` for a missing field. */
+    reason?: string;
+}
+
+export interface IssueGroups {
+    missing: IssueRow[];
+    ambiguous: IssueRow[];
+    invalid: IssueRow[];
+}
+
+export interface TextStatus {
+    chars: number;
+    max: number;
+    empty: boolean;
+    overLimit: boolean;
+    canSubmit: boolean;
+}
+
+const startsWithPath = (path: string, prefix: string): boolean =>
+    path === prefix ||
+    path.startsWith(`${prefix}.`) ||
+    path.startsWith(`${prefix}[`);
+
+/**
+ * The wizard step whose error paths cover `path`, by Invoify's own step
+ * list, so the panel can say where a field is when its step is not shown.
+ */
+export const stepOfPath = (path: string): number | undefined =>
+    WIZARD_STEPS.find((step) =>
+        step.errorPaths.some((prefix) => startsWithPath(path, prefix))
+    )?.id;
+
+const CHARGE_TYPE_PATH_SET: ReadonlySet<string> = new Set(
+    Object.values(CHARGE_TYPE_PATHS)
+);
+
+const isChargeField = (path: string): path is ChargeField =>
+    Object.hasOwn(CHARGE_TYPE_PATHS, path);
+
+const formatValue = (value: FormEntry["value"]): string =>
+    value instanceof Date ? localIsoDate(value) : String(value);
+
+/** "10%" for a percentage charge, the plain amount otherwise. */
+const chargeText = (
+    entry: FormEntry,
+    entries: readonly FormEntry[]
+): string => {
+    const amount = formatValue(entry.value);
+    if (!isChargeField(entry.path)) return amount;
+    const typePath = CHARGE_TYPE_PATHS[entry.path];
+    const type = entries.find(({ path }) => path === typePath)?.value;
+    return type === "percentage" ? `${amount}%` : amount;
+};
+
+const withStep = (path: string) => {
+    const step = stepOfPath(path);
+    return {
+        step,
+        stepLabel: step === undefined ? undefined : STEP_LABELS[step],
+    };
+};
+
+/**
+ * One row per scalar field the answer fills, in form order. A charge's type
+ * is shown with its amount, not as a row of its own.
+ */
+export const summaryRows = (mapped: MappedAutofill): SummaryRow[] => {
+    const notes: Partial<Record<string, string>> = mapped.notes;
+    return mapped.entries
+        .filter(({ path }) => !CHARGE_TYPE_PATH_SET.has(path))
+        .map((entry) => {
+            const note = notes[entry.path];
+            return {
+                path: entry.path,
+                label: COPY.fieldLabel(entry.path),
+                value: chargeText(entry, mapped.entries),
+                ...(note === undefined ? {} : { note }),
+                ...withStep(entry.path),
+            };
+        });
+};
+
+const issueRow = ({ path, reason }: FieldIssue): IssueRow => ({
+    path,
+    label: COPY.fieldLabel(path),
+    reason,
+});
+
+export const issueGroups = (result: AutofillResult): IssueGroups => ({
+    missing: result.missingFields.map((path) => ({
+        path,
+        label: COPY.fieldLabel(path),
+    })),
+    ambiguous: result.ambiguousFields.map(issueRow),
+    invalid: result.invalidFields.map(issueRow),
+});
+
+/** Counts as the server does (code points); whitespace alone is empty. */
+export const textStatus = (text: string): TextStatus => {
+    const chars = countChars(text);
+    const empty = text.trim() === "";
+    const overLimit = chars > MAX_TEXT_CHARS;
+    return {
+        chars,
+        max: MAX_TEXT_CHARS,
+        empty,
+        overLimit,
+        canSubmit: !empty && !overLimit,
+    };
+};
