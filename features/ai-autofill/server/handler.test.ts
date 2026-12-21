@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DAILY_CAP_CODE, MAX_TEXT_CHARS } from "../protocol";
+import { brokenBody, streamInit } from "../testing/brokenBody";
 import type { AutofillResult, Extractor } from "../types";
 import { ValidationRetryFailedError } from "./errors";
 import { handleAutofill } from "./handler";
@@ -369,6 +370,29 @@ describe("logging", () => {
             expect(logs).toEqual([{ outcome, status, textLength }]);
         }
     );
+
+    it("answers and logs a body that breaks mid-read, without the model", async () => {
+        // Arrange
+        const { deps, extract, logs } = makeDeps();
+        const sentinel = `SENTINEL-${faker.string.alphanumeric(16)}`;
+        const request = new NextRequest(
+            new Request(
+                "http://localhost/api/ai-autofill",
+                streamInit(brokenBody(sentinel))
+            )
+        );
+
+        // Act
+        const response = await handleAutofill(request, deps);
+
+        // Assert
+        expect(response.status).toBe(400);
+        expect(extract).not.toHaveBeenCalled();
+        expect(logs).toEqual([
+            { outcome: "bad_request", status: 400, errorName: "TypeError" },
+        ]);
+        expect(JSON.stringify(await response.json())).not.toContain(sentinel);
+    });
 
     it("logs a per-caller rejection as rate_limited", async () => {
         // Arrange

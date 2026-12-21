@@ -171,6 +171,7 @@ export const handleAutofill = async (
             outcome: input.status === 413 ? "payload_too_large" : "bad_request",
             status: input.status,
             textLength: input.chars,
+            errorName: input.errorName,
         });
         return jsonError(input.status, input.error);
     }
