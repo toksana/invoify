@@ -460,4 +460,27 @@ test.describe("AI autofill", () => {
         expect(await submissions()).toBe(0);
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
+
+    test("applies the rows while the items step is on screen", async ({
+        page,
+    }) => {
+        // Arrange
+        const problems = collectProblems(page);
+        const submissions = await trackSubmissions(page);
+        const answer = mockAnswer();
+        await mockEndpoint(page, answer.result);
+        await openApp(page);
+        await stepButton(page, STEP.items).click();
+
+        // Act: useFieldArray is mounted and must pick up the new rows.
+        await extract(page, faker.lorem.paragraph());
+        await applyButton(page).click();
+
+        // Assert
+        await expect(itemName(page, 1)).toHaveValue(answer.itemNames[1]);
+        expect(await itemRowNames(page)).toEqual(answer.itemNames);
+
+        expect(await submissions()).toBe(0);
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
 });
