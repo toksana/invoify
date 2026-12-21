@@ -20,7 +20,7 @@ const ENDPOINT = "**/api/ai-autofill";
 const INVOICE_SUBMISSION = /\/api\/invoice\/(generate|send|export)(\?|$)/;
 
 /** Wizard step indexes, as in Invoify's step nav. */
-const STEP = { parties: 0, items: 2 } as const;
+const STEP = { parties: 0, items: 2, summary: 4 } as const;
 
 /** Same allowance as the smoke suite: the analytics script 404s off Vercel. */
 const EXPECTED_FAILING_REQUESTS = [/\/_vercel\/insights\//];
@@ -207,6 +207,38 @@ const itemRowNames = async (page: Page): Promise<string[]> =>
             inputs.map((input) => (input as HTMLInputElement).value)
         );
 
+/** One line item at a round price, so the expected totals are exact. */
+const ITEM_PRICE = 200;
+
+/**
+ * An answer with one item and the given charges, nothing else: the totals
+ * then depend only on the charges and their types.
+ */
+const chargesAnswer = (values: AutofillResult["values"]): AutofillResult => ({
+    values,
+    items: [
+        {
+            name: productName([]),
+            description: "",
+            quantity: 1,
+            unitPrice: ITEM_PRICE,
+        },
+    ],
+    missingFields: [],
+    ambiguousFields: [],
+    invalidFields: [],
+});
+
+/** The summary step's "Total Amount" row, which shows the computed total. */
+const totalRow = (page: Page): Locator =>
+    page
+        .locator("div")
+        .filter({ has: page.getByText("Total Amount", { exact: true }) })
+        .last();
+
+const applyButton = (page: Page): Locator =>
+    panel(page).getByRole("button", { name: "Apply to form" });
+
 test.describe("AI autofill", () => {
     test("previews, applies and highlights, and an edit clears the mark", async ({
         page,
@@ -343,6 +375,87 @@ test.describe("AI autofill", () => {
             existing,
             ...answer.itemNames,
         ]);
+
+        expect(await submissions()).toBe(0);
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("applied charges reach ChargesContext with their types and the total", async ({
+        page,
+    }) => {
+        // Arrange
+        const problems = collectProblems(page);
+        const submissions = await trackSubmissions(page);
+        await mockEndpoint(
+            page,
+            chargesAnswer({
+                "details.discountDetails.amount": {
+                    amount: 10,
+                    amountType: "percentage",
+                },
+                "details.taxDetails.amount": {
+                    amount: 5,
+                    amountType: "amount",
+                },
+            })
+        );
+        await openApp(page);
+
+        // Act: applied from the first step, while Charges is not mounted.
+        await extract(page, faker.lorem.paragraph());
+        await applyButton(page).click();
+        await stepButton(page, STEP.summary).click();
+
+        // Assert: 200 − 10% = 180, + 5 = 185.
+        await expect(field(page, "details.discountDetails.amount")).toHaveValue(
+            "10"
+        );
+        await expect(field(page, "details.taxDetails.amount")).toHaveValue("5");
+        await expect(totalRow(page)).toContainText("185.00");
+
+        expect(await submissions()).toBe(0);
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("a charge whose amount stays the same still takes the new type", async ({
+        page,
+    }) => {
+        // Arrange: the user typed a discount of 10 as an amount.
+        const problems = collectProblems(page);
+        const submissions = await trackSubmissions(page);
+        await mockEndpoint(
+            page,
+            chargesAnswer({
+                "details.discountDetails.amount": {
+                    amount: 10,
+                    amountType: "percentage",
+                },
+            })
+        );
+        await openApp(page);
+        await stepButton(page, STEP.items).click();
+        await itemName(page, 0).fill(productName([]));
+        await field(page, "details.items[0].quantity").fill("1");
+        await field(page, "details.items[0].unitPrice").fill(
+            String(ITEM_PRICE)
+        );
+        await stepButton(page, STEP.summary).click();
+        await page.getByRole("button", { name: "Discount" }).click();
+        await field(page, "details.discountDetails.amount").fill("10");
+        await expect(totalRow(page)).toContainText("190.00");
+
+        // Act: applied on the summary step, while Charges is mounted.
+        await extract(page, faker.lorem.paragraph());
+        await panel(page)
+            .getByRole("button", { name: "Replace current rows" })
+            .click();
+        await applyButton(page).click();
+
+        // Assert: 200 − 10% = 180, not 200 − 10 = 190.
+        await expect(field(page, "details.discountDetails.amount")).toHaveValue(
+            "10"
+        );
+        await expect(totalRow(page)).toContainText("180.00");
 
         expect(await submissions()).toBe(0);
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
