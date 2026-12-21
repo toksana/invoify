@@ -68,7 +68,10 @@ const CurrencySelector = ({
                                     onValueChange={field.onChange}
                                 >
                                     <FormControl>
-                                        <SelectTrigger className="w-full">
+                                        <SelectTrigger
+                                            className="w-full"
+                                            data-field={name}
+                                        >
                                             <SelectValue
                                                 placeholder={placeholder}
                                             />
