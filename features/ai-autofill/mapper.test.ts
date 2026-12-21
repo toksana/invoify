@@ -219,6 +219,94 @@ describe("mapResult", () => {
         expect(notes).toEqual({});
     });
 
+    it("applies a stated due date before the form's invoice date, with a note", () => {
+        // Arrange
+        const cases = faker.helpers.multiple(
+            () => {
+                const formInvoiceDate = randomIso();
+                const daysBefore = faker.number.int({ min: 1, max: 365 });
+                return {
+                    formInvoiceDate,
+                    dueIso: addDays(formInvoiceDate, -daysBefore),
+                };
+            },
+            { count: RUNS }
+        );
+
+        cases.forEach(({ formInvoiceDate, dueIso }) => {
+            // Act
+            const { entries, notes } = mapResult(
+                result({
+                    values: {
+                        "details.dueDate": { kind: "date", iso: dueIso },
+                    },
+                }),
+                { localToday: TODAY, formInvoiceDate }
+            );
+
+            // Assert
+            expect(
+                localIsoDate(valueAt(entries, "details.dueDate") as Date)
+            ).toBe(dueIso);
+            expect(notes["details.dueDate"]).toBe(
+                COPY.dueBeforeFormInvoiceDate
+            );
+        });
+    });
+
+    it("adds no note for a stated due date on or after the form's invoice date", () => {
+        // Arrange
+        const cases = faker.helpers.multiple(
+            () => {
+                const formInvoiceDate = randomIso();
+                const daysAfter = faker.number.int({ min: 0, max: 365 });
+                return {
+                    formInvoiceDate,
+                    dueIso: addDays(formInvoiceDate, daysAfter),
+                };
+            },
+            { count: RUNS }
+        );
+        const sameDay = randomIso();
+        cases.push({ formInvoiceDate: sameDay, dueIso: sameDay });
+
+        cases.forEach(({ formInvoiceDate, dueIso }) => {
+            // Act
+            const { notes } = mapResult(
+                result({
+                    values: {
+                        "details.dueDate": { kind: "date", iso: dueIso },
+                    },
+                }),
+                { localToday: TODAY, formInvoiceDate }
+            );
+
+            // Assert
+            expect(notes).toEqual({});
+        });
+    });
+
+    it("leaves the form's invoice date out when the text has its own", () => {
+        // Arrange: the server already checked the due date against the text's.
+        const invoiceIso = randomIso();
+        const dueIso = addDays(invoiceIso, 30);
+        const formInvoiceDate = addDays(dueIso, 1);
+
+        // Act
+        const { notes } = mapResult(
+            result({
+                values: {
+                    "details.invoiceDate": invoiceIso,
+                    "details.dueDate": { kind: "date", iso: dueIso },
+                },
+            }),
+            { localToday: TODAY, formInvoiceDate }
+        );
+
+        // Assert
+        expect(notes).toEqual({});
+    });
+
     it("counts a relative term from the text's invoice date, over the form's", () => {
         // Arrange
         const cases = faker.helpers.multiple(

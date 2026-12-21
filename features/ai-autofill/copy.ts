@@ -135,6 +135,9 @@ export const COPY = {
     /** `safeApplyAutofill` failed: nothing was written. */
     applyFailed: "The answer could not be applied. Nothing was changed.",
     /** Shown next to a due date the mapper computed from a relative term. */
+    /** Note on a stated due date earlier than the form's invoice date. */
+    dueBeforeFormInvoiceDate:
+        "Earlier than the invoice date in the form: check both dates",
     dueDateNote: ({ phrase, days, base }: DueDateNoteInput): string =>
         `Computed from "${phrase ?? dayCount(days)}": ` +
         `${COUNT_BASE_LABELS[base]} + ${dayCount(days)}`,

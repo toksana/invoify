@@ -131,12 +131,27 @@ export const countBase = (
     return { iso: localToday, kind: "today" };
 };
 
-/** A stated date as is; a relative term counted from `base`. */
+/**
+ * A stated date before the form's invoice date. The server compares only
+ * with an invoice date from the text, so this case reaches the client
+ * unchecked; it is applied, with a note to check it.
+ */
+const isBeforeFormInvoiceDate = (iso: string, base: CountBase): boolean =>
+    base.kind === "formInvoiceDate" && iso < base.iso;
+
+/**
+ * A stated date as is (with a note when it comes before the form's invoice
+ * date); a relative term counted from `base`.
+ */
 export const resolveDueDate = (
     due: DueDate,
     base: CountBase
 ): ResolvedDueDate => {
-    if (due.kind === "date") return { iso: due.iso };
+    if (due.kind === "date") {
+        return isBeforeFormInvoiceDate(due.iso, base)
+            ? { iso: due.iso, note: COPY.dueBeforeFormInvoiceDate }
+            : { iso: due.iso };
+    }
     const { phrase, days } = due;
     return {
         iso: addDays(base.iso, days),
