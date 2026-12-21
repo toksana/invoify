@@ -39,7 +39,11 @@ const randomEvent = (): PanelEvent =>
         answerEvent,
         () => ({ type: "failed", message: faker.lorem.sentence() }),
         () => ({ type: "aborted" }),
-        () => ({ type: "applied" }),
+        () => ({
+            type: "applied",
+            mapped: mapResult(answer(), OPTIONS),
+        }),
+        () => ({ type: "applyFailed" }),
         () => ({ type: "reset" }),
     ])();
 
@@ -119,14 +123,18 @@ describe("panelReducer", () => {
     it("goes idle → processing → preview → applied", () => {
         // Arrange
         const event = answerEvent();
+        const written = mapResult(answer(), OPTIONS);
+        const events: PanelEvent[] = [
+            { type: "submit" },
+            event,
+            { type: "applied", mapped: written },
+        ];
 
         // Act
-        const states = [{ type: "submit" }, event, { type: "applied" }].reduce<
-            PanelState[]
-        >(
+        const states = events.reduce<PanelState[]>(
             (seen, next) => [
                 ...seen,
-                panelReducer(seen[seen.length - 1], next as PanelEvent),
+                panelReducer(seen[seen.length - 1], next),
             ],
             [INITIAL_PANEL_STATE]
         );
@@ -138,6 +146,34 @@ describe("panelReducer", () => {
             "preview",
             "applied",
         ]);
+    });
+
+    it("keeps the answer and what the apply wrote", () => {
+        // Arrange
+        const event = answerEvent();
+        const written = mapResult(answer(), OPTIONS);
+        const preview = panelReducer(
+            panelReducer(INITIAL_PANEL_STATE, { type: "submit" }),
+            event
+        );
+
+        // Act
+        const applied = panelReducer(preview, {
+            type: "applied",
+            mapped: written,
+        });
+
+        // Assert
+        expect(preview).toEqual({
+            status: "preview",
+            result: event.type === "answer" ? event.result : undefined,
+            mapped: event.type === "answer" ? event.mapped : undefined,
+        });
+        expect(applied).toEqual({
+            status: "applied",
+            result: event.type === "answer" ? event.result : undefined,
+            mapped: written,
+        });
     });
 
     it("shows a failure and goes back to idle when cancelled", () => {
@@ -180,14 +216,35 @@ describe("panelReducer", () => {
                 if (state.status === "applied") {
                     expect(before.status).toBe("preview");
                 }
-                if (state.status === "preview" || state.status === "error") {
+                if (state.status === "preview") {
                     expect(before.status).toBe("processing");
+                }
+                if (state.status === "error") {
+                    expect(before.status).toBe(
+                        event.type === "applyFailed" ? "preview" : "processing"
+                    );
                 }
                 if (event.type === "reset") {
                     expect(state).toEqual(INITIAL_PANEL_STATE);
                 }
             });
         }
+    });
+
+    it("shows a failed apply as an error, only from a preview", () => {
+        // Arrange
+        const preview = panelReducer(
+            panelReducer(INITIAL_PANEL_STATE, { type: "submit" }),
+            answerEvent()
+        );
+
+        // Act
+        const failed = panelReducer(preview, { type: "applyFailed" });
+        const idle = panelReducer(INITIAL_PANEL_STATE, { type: "applyFailed" });
+
+        // Assert
+        expect(failed).toEqual({ status: "error", message: COPY.applyFailed });
+        expect(idle).toBe(INITIAL_PANEL_STATE);
     });
 
     it("ignores a second submit while processing", () => {

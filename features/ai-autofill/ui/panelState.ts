@@ -6,7 +6,8 @@ import type { AutofillResult } from "../types";
 
 /**
  * The panel's flow as a pure reducer:
- * idle → processing → preview → applied, or → error from processing.
+ * idle → processing → preview → applied, or → error from processing (a
+ * failed request) or from preview (a failed apply).
  * Nothing reaches the form before the user applies a preview.
  */
 
@@ -15,14 +16,17 @@ export type PanelState =
     | { status: "processing" }
     | { status: "preview"; result: AutofillResult; mapped: MappedAutofill }
     | { status: "error"; message: string }
-    | { status: "applied" };
+    | { status: "applied"; result: AutofillResult; mapped: MappedAutofill };
 
 export type PanelEvent =
     | { type: "submit" }
     | { type: "answer"; result: AutofillResult; mapped: MappedAutofill }
     | { type: "failed"; message: string }
     | { type: "aborted" }
-    | { type: "applied" }
+    /** `mapped` is what the apply wrote, which may differ from the preview. */
+    | { type: "applied"; mapped: MappedAutofill }
+    /** The apply threw before writing anything; the form is unchanged. */
+    | { type: "applyFailed" }
     | { type: "reset" };
 
 export const INITIAL_PANEL_STATE: PanelState = { status: "idle" };
@@ -82,7 +86,17 @@ export const panelReducer = (
                 ? state
                 : { status: "processing" };
         case "applied":
-            return state.status === "preview" ? { status: "applied" } : state;
+            return state.status === "preview"
+                ? {
+                      status: "applied",
+                      result: state.result,
+                      mapped: event.mapped,
+                  }
+                : state;
+        case "applyFailed":
+            return state.status === "preview"
+                ? { status: "error", message: COPY.applyFailed }
+                : state;
         case "reset":
             return INITIAL_PANEL_STATE;
         default:

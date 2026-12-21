@@ -4,6 +4,7 @@ import { useFormContext } from "react-hook-form";
 import type { InvoiceType } from "@/types";
 
 import { requestAutofill } from "../client/requestAutofill";
+import type { MappedAutofill } from "../mapper";
 import { mapOptionsAt } from "./mapOptions";
 import {
     INITIAL_PANEL_STATE,
@@ -19,8 +20,10 @@ export interface AutofillRequest {
     submit: (text: string) => Promise<void>;
     /** Cancels the request in flight; the panel goes back to idle. */
     cancel: () => void;
-    /** Records that the preview was applied. */
-    markApplied: () => void;
+    /** Records that the preview was applied, with what was written. */
+    markApplied: (mapped: MappedAutofill) => void;
+    /** Records that the apply failed and wrote nothing. */
+    markApplyFailed: () => void;
     /** Drops any request and preview. */
     reset: () => void;
 }
@@ -53,11 +56,18 @@ export const useAutofillRequest = (): AutofillRequest => {
     );
 
     const cancel = useCallback(() => slot.abort(), [slot]);
-    const markApplied = useCallback(() => dispatch({ type: "applied" }), []);
+    const markApplied = useCallback(
+        (mapped: MappedAutofill) => dispatch({ type: "applied", mapped }),
+        []
+    );
+    const markApplyFailed = useCallback(
+        () => dispatch({ type: "applyFailed" }),
+        []
+    );
     const reset = useCallback(() => {
         slot.release();
         dispatch({ type: "reset" });
     }, [slot]);
 
-    return { state, submit, cancel, markApplied, reset };
+    return { state, submit, cancel, markApplied, markApplyFailed, reset };
 };
