@@ -27,6 +27,13 @@ const ENTITIES: Readonly<Record<string, string>> = {
 const decode = (text: string): string =>
     text.replace(/&(?:amp|lt|gt|quot|#x27);/g, (entity) => ENTITIES[entity]);
 
+/**
+ * The HTML's text, tags stripped and entities decoded, so a value with
+ * `&` or `'` (React writes `&amp;`, `&#x27;`) can be looked for as typed.
+ */
+export const textOf = (html: string): string =>
+    decode(html.replace(/<[^>]+>/g, ""));
+
 /** Text content of every `<button>`, tags stripped and entities decoded. */
 export const buttonLabels = (html: string): string[] =>
     [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map(([, inner]) =>

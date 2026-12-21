@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { PANEL_COPY } from "../copy";
 import { mapResult } from "../mapper";
-import { buttonLabels, buttonTypes, render } from "../testing/markup";
+import { buttonLabels, buttonTypes, render, textOf } from "../testing/markup";
 import type { AutofillResult } from "../types";
 import { issueGroups, summaryRows } from "./panelModel";
 import { ResultPreview } from "./ResultPreview";
@@ -59,6 +59,18 @@ const filled = (): AutofillResult =>
     });
 
 describe("ResultPreview", () => {
+    it("shows a value with & and ' as typed", () => {
+        // Arrange
+        const name = "O'Keefe & Sons";
+        const answer = result({ values: { "sender.name": name } });
+
+        // Act
+        const html = render(<ResultPreview {...props(answer)} />);
+
+        // Assert
+        expect(textOf(html)).toContain(name);
+    });
+
     it("lists what will be filled and why the rest is empty", () => {
         // Arrange
         const answer = filled();
@@ -67,7 +79,7 @@ describe("ResultPreview", () => {
         const html = render(<ResultPreview {...props(answer)} />);
 
         // Assert
-        expect(html).toContain(answer.values["sender.name"]);
+        expect(textOf(html)).toContain(answer.values["sender.name"]);
         expect(html).toContain(PANEL_COPY.lineItems(1));
         expect(html).toContain("2 × 50 = 100");
         expect(html).toContain(PANEL_COPY.notFound);
