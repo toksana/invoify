@@ -137,3 +137,23 @@ export const textStatus = (text: string): TextStatus => {
         canSubmit: !empty && !overLimit,
     };
 };
+
+/** The summary rows whose field still holds the AI's value. */
+export const markedRows = (
+    rows: readonly SummaryRow[],
+    paths: readonly string[]
+): SummaryRow[] => {
+    const marked = new Set(paths);
+    return rows.filter(({ path }) => marked.has(path));
+};
+
+const ROW_INDEX = /^details\.items\[(\d+)\]\./;
+
+/** How many form rows still have at least one part the AI wrote. */
+export const markedItemCount = (paths: readonly string[]): number =>
+    new Set(
+        paths.flatMap((path) => {
+            const match = ROW_INDEX.exec(path);
+            return match === null ? [] : [match[1]];
+        })
+    ).size;

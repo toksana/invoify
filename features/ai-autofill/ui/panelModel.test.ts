@@ -8,7 +8,14 @@ import { CHARGE_TYPE_PATHS, mapResult } from "../mapper";
 import type { MapOptions, MappedAutofill } from "../mapper";
 import { MAX_TEXT_CHARS } from "../protocol";
 import type { AutofillResult, Charge, FieldIssue } from "../types";
-import { issueGroups, stepOfPath, summaryRows, textStatus } from "./panelModel";
+import {
+    issueGroups,
+    markedItemCount,
+    markedRows,
+    stepOfPath,
+    summaryRows,
+    textStatus,
+} from "./panelModel";
 
 const OPTIONS: MapOptions = {
     localToday: "2026-12-21",
@@ -297,5 +304,56 @@ describe("textStatus", () => {
             canSubmit: true,
         });
         expect(over).toMatchObject({ overLimit: true, canSubmit: false });
+    });
+});
+
+describe("markedRows", () => {
+    it("keeps the rows whose path is still marked, in row order", () => {
+        for (let run = 0; run < RUNS; run++) {
+            // Arrange
+            const rows = summaryRows(mapResult(randomResult(), OPTIONS));
+            const kept = faker.helpers
+                .arrayElements(rows)
+                .map(({ path }) => path);
+            const paths = faker.helpers.shuffle([
+                ...kept,
+                "details.items[0].name",
+            ]);
+
+            // Act
+            const marked = markedRows(rows, paths);
+
+            // Assert
+            expect(marked).toEqual(
+                rows.filter(({ path }) => kept.includes(path))
+            );
+        }
+    });
+});
+
+describe("markedItemCount", () => {
+    it("counts each marked row once, whatever parts are marked", () => {
+        // Arrange
+        const paths = [
+            "details.items[2].name",
+            "details.items[2].quantity",
+            "details.items[10].unitPrice",
+            "sender.name",
+            "items[3].name",
+        ];
+
+        // Act
+        const count = markedItemCount(paths);
+
+        // Assert
+        expect(count).toBe(2);
+    });
+
+    it("is 0 without marked rows", () => {
+        // Arrange & Act
+        const counts = [markedItemCount([]), markedItemCount(["sender.city"])];
+
+        // Assert
+        expect(counts).toEqual([0, 0]);
     });
 });
