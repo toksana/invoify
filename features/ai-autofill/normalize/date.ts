@@ -77,10 +77,16 @@ const dueDateConflict = (
     return null;
 };
 
+/** The term in days when it is a whole number in range, else null. */
+const validTerm = (relativeDays: number | null): number | null =>
+    relativeDays !== null && isValidTerm(relativeDays) ? relativeDays : null;
+
 /**
- * An explicit date wins over a term; when the issue date is known, the date
- * must not come before it and must agree with the term, or the due date is
- * ambiguous.
+ * An explicit date wins over a term, so a term out of range never costs a
+ * real stated date: it is only left out of the checks. When the issue date
+ * is known, the date must not come before it and must agree with a valid
+ * term, or the due date is ambiguous. Without a date, the term must be
+ * valid.
  */
 export const normalizeDueDate = (
     input: DueDateInput,
@@ -88,15 +94,16 @@ export const normalizeDueDate = (
 ): FieldOutcome<DueDate> => {
     const iso = stated(input.iso);
     const { relativeDays, phrase } = input;
-    if (relativeDays !== null && !isValidTerm(relativeDays)) {
-        return invalid(`Payment term must be 0–${MAX_RELATIVE_DAYS} days`);
+    const term = validTerm(relativeDays);
+    if (iso !== null) {
+        if (!isRealIsoDate(iso)) return invalid("Not a real calendar date");
+        const conflict = dueDateConflict(iso, term, issueIso);
+        return conflict === null
+            ? ok({ kind: "date", iso })
+            : ambiguous(conflict);
     }
-    if (iso === null) {
-        return relativeDays === null
-            ? missing
-            : ok({ kind: "relative", days: relativeDays, phrase });
-    }
-    if (!isRealIsoDate(iso)) return invalid("Not a real calendar date");
-    const conflict = dueDateConflict(iso, relativeDays, issueIso);
-    return conflict === null ? ok({ kind: "date", iso }) : ambiguous(conflict);
+    if (relativeDays === null) return missing;
+    return term === null
+        ? invalid(`Payment term must be 0–${MAX_RELATIVE_DAYS} days`)
+        : ok({ kind: "relative", days: term, phrase });
 };

@@ -250,6 +250,39 @@ describe("normalizeDueDate", () => {
         });
     });
 
+    it.each([-1, 7.5, MAX_RELATIVE_DAYS + 1])(
+        "keeps a real stated date when the term (%d) is out of range",
+        (days) => {
+            // Arrange
+            const issueIso = randomIso();
+            const iso = addDays(issueIso, 10);
+
+            // Act
+            const result = normalizeDueDate(due(iso, days), issueIso);
+
+            // Assert
+            expect(result).toEqual({
+                status: "ok",
+                value: { kind: "date", iso },
+            });
+        }
+    );
+
+    it("still finds a stated date before the issue date when the term is out of range", () => {
+        // Arrange
+        const issueIso = randomIso();
+        const iso = addDays(issueIso, -1);
+
+        // Act
+        const result = normalizeDueDate(
+            due(iso, MAX_RELATIVE_DAYS + 1),
+            issueIso
+        );
+
+        // Assert
+        expect(result.status).toBe("ambiguous");
+    });
+
     it.each([
         ["a non-existent date", due("2026-02-30", null)],
         ["a negative term", due(null, -1)],
