@@ -11,12 +11,13 @@ const OPTIONS: readonly { mode: ItemsMode; label: string }[] = [
 ];
 
 export interface ItemsChoiceProps {
-    mode: ItemsMode;
+    /** `null` until the user picks: neither button is pressed. */
+    mode: ItemsMode | null;
     onModeChange: (mode: ItemsMode) => void;
 }
 
 /**
- * Replace or Append, as two toggle buttons. Not radio inputs: Enter on an
+ * Replace or Append, as two toggle buttons, neither pressed at first. Not radio inputs: Enter on an
  * input inside Invoify's form could submit the invoice.
  */
 export const ItemsChoice = ({ mode, onModeChange }: ItemsChoiceProps) => (

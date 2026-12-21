@@ -17,7 +17,8 @@ export interface ResultPreviewProps {
     groups: IssueGroups;
     /** Ask Replace / Append: the form has real rows and the answer has some. */
     askItemsMode: boolean;
-    mode: ItemsMode;
+    /** The user's Replace / Append choice; `null` until they make one. */
+    mode: ItemsMode | null;
     onModeChange: (mode: ItemsMode) => void;
     onApply: () => void;
     onDiscard: () => void;
@@ -35,6 +36,7 @@ export const ResultPreview = ({
     onDiscard,
 }: ResultPreviewProps) => {
     const canApply = rows.length > 0 || items.length > 0;
+    const awaitingChoice = askItemsMode && mode === null;
     return (
         <div className="flex flex-col gap-4">
             {canApply ? (
@@ -50,9 +52,19 @@ export const ResultPreview = ({
             {askItemsMode && (
                 <ItemsChoice mode={mode} onModeChange={onModeChange} />
             )}
+            {canApply && awaitingChoice && (
+                <p className="text-xs text-muted-foreground">
+                    {PANEL_COPY.chooseItemsMode}
+                </p>
+            )}
             <div className="flex gap-2">
                 {canApply && (
-                    <Button type="button" size="sm" onClick={onApply}>
+                    <Button
+                        type="button"
+                        size="sm"
+                        onClick={onApply}
+                        disabled={awaitingChoice}
+                    >
                         {PANEL_COPY.apply}
                     </Button>
                 )}

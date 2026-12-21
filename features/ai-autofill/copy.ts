@@ -177,6 +177,7 @@ export const PANEL_COPY = {
         "The form already has line items. What should happen to them?",
     replaceRows: "Replace current rows",
     appendRows: "Append rows",
+    chooseItemsMode: "Choose Replace or Append to apply.",
     apply: "Apply to form",
     discard: "Discard",
     notFound: "Not found in text",

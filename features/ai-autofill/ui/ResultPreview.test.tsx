@@ -125,6 +125,55 @@ describe("ResultPreview", () => {
         expect(withChoice).toMatch(/aria-pressed="true"[^>]*>Append rows/);
     });
 
+    it("presses neither mode and blocks Apply until the user picks one", () => {
+        // Arrange
+        const answer = filled();
+
+        // Act
+        const html = render(
+            <ResultPreview
+                {...props(answer, { askItemsMode: true, mode: null })}
+            />
+        );
+
+        // Assert
+        expect(html).not.toContain('aria-pressed="true"');
+        expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply to form/);
+        expect(textOf(html)).toContain(PANEL_COPY.chooseItemsMode);
+    });
+
+    it("enables Apply once a mode is picked", () => {
+        // Arrange
+        const answer = filled();
+
+        // Act
+        const html = render(
+            <ResultPreview
+                {...props(answer, { askItemsMode: true, mode: "replace" })}
+            />
+        );
+
+        // Assert
+        expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Apply to form/);
+        expect(textOf(html)).not.toContain(PANEL_COPY.chooseItemsMode);
+    });
+
+    it("needs no choice when the form has no real rows", () => {
+        // Arrange
+        const answer = filled();
+
+        // Act
+        const html = render(
+            <ResultPreview
+                {...props(answer, { askItemsMode: false, mode: null })}
+            />
+        );
+
+        // Assert
+        expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Apply to form/);
+        expect(textOf(html)).not.toContain(PANEL_COPY.chooseItemsMode);
+    });
+
     it("has no button that could submit the invoice form", () => {
         // Arrange & Act
         const html = render(

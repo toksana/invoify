@@ -296,10 +296,15 @@ test.describe("AI autofill", () => {
         const replace = panel(page).getByRole("button", {
             name: "Replace current rows",
         });
+        const apply = panel(page).getByRole("button", {
+            name: "Apply to form",
+        });
+        // Nothing is preselected: Apply waits for the user's choice.
+        await expect(replace).toHaveAttribute("aria-pressed", "false");
+        await expect(apply).toBeDisabled();
+        await replace.click();
         await expect(replace).toHaveAttribute("aria-pressed", "true");
-        await panel(page)
-            .getByRole("button", { name: "Apply to form" })
-            .click();
+        await apply.click();
         await stepButton(page, STEP.items).click();
 
         // Assert
