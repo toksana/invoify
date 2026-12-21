@@ -22,6 +22,12 @@ process.env.TZ = "America/Sao_Paulo";
 
 export default defineConfig({
     root: repoRoot,
+    /**
+     * The root tsconfig says `jsx: "preserve"` for Next, which Vite would
+     * follow and fail on. Component tests compile JSX with React's automatic
+     * runtime instead; a Vite option wins over tsconfig.
+     */
+    oxc: { jsx: { runtime: "automatic" } },
     resolve: {
         alias: { "@": repoRoot },
     },
