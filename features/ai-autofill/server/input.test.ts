@@ -2,7 +2,8 @@ import { faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
 import { MAX_TEXT_CHARS, countChars } from "../protocol";
-import { TEXT_TOO_LONG, readAutofillInput } from "./input";
+import { brokenBody, streamInit } from "../testing/brokenBody";
+import { BODY_UNREADABLE, TEXT_TOO_LONG, readAutofillInput } from "./input";
 import { MAX_BODY_BYTES } from "./limits";
 
 const URL = "http://localhost/api/ai-autofill";
@@ -151,6 +152,24 @@ describe("readAutofillInput", () => {
         });
         expect(stats.cancelled).toBe(true);
         expect(stats.pulls).toBeLessThanOrEqual(maxPulls);
+    });
+
+    it("answers 400 when the body stream breaks mid-read, keeping only the error's name", async () => {
+        // Arrange
+        const sentinel = `SENTINEL-${faker.string.alphanumeric(16)}`;
+        const request = new Request(URL, streamInit(brokenBody(sentinel)));
+
+        // Act
+        const result = await readAutofillInput(request);
+
+        // Assert
+        expect(result).toEqual({
+            ok: false,
+            status: 400,
+            error: BODY_UNREADABLE,
+            errorName: "TypeError",
+        });
+        expect(JSON.stringify(result)).not.toContain(sentinel);
     });
 
     it("never echoes the input in error messages", async () => {
