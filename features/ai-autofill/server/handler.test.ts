@@ -2,12 +2,12 @@ import { faker } from "@faker-js/faker";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DAILY_CAP_CODE } from "../protocol";
+import { DAILY_CAP_CODE, MAX_TEXT_CHARS } from "../protocol";
 import type { AutofillResult, Extractor } from "../types";
 import { ValidationRetryFailedError } from "./errors";
 import { handleAutofill } from "./handler";
 import type { AutofillDeps, AutofillLogEntry } from "./handler";
-import { MAX_TEXT_CHARS, createDailyCap } from "./limits";
+import { createDailyCap } from "./limits";
 
 const NOW = new Date("2026-03-10T09:30:00Z");
 

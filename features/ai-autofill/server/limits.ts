@@ -1,12 +1,9 @@
+import { MAX_TEXT_CHARS } from "../protocol";
+
 /**
- * Input, rate and spend limits for the autofill endpoint.
- *
- * MAX_TEXT_CHARS is a cost/latency/abuse guard, not a context-window limit:
- * a client invoice email is typically 0.5–4k characters, and 12k leaves room
- * for a long thread with quotes and signatures while rejecting pasted contracts
- * or logs. The live eval reports input length and tokens per fixture to revisit this number.
+ * Input, rate and spend limits for the autofill endpoint. The text limit
+ * itself, `MAX_TEXT_CHARS`, is in `protocol.ts`: the panel counts against it.
  */
-export const MAX_TEXT_CHARS = 12_000;
 
 /**
  * Worst case bytes per code point on the wire: a code point outside the BMP

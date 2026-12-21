@@ -1,9 +1,9 @@
 import { faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
+import { MAX_TEXT_CHARS } from "../protocol";
 import {
     MAX_BODY_BYTES,
-    MAX_TEXT_CHARS,
     createDailyCap,
     secondsUntilNextUtcDay,
     utcDayKey,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { MAX_BODY_BYTES, MAX_TEXT_CHARS } from "./limits";
+import { MAX_TEXT_CHARS, countChars } from "../protocol";
+import { MAX_BODY_BYTES } from "./limits";
 
 export type InputResult =
     | { ok: true; text: string; chars: number }
@@ -22,9 +23,6 @@ const fail = (
     error: string,
     chars?: number
 ): InputResult => ({ ok: false, status, error, chars });
-
-/** Code points, so an emoji or a surrogate pair counts as one character. */
-export const countChars = (text: string): number => Array.from(text).length;
 
 /**
  * Reads the body as a stream and stops as soon as it passes `maxBytes`, so a

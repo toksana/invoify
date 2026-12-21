@@ -1,8 +1,9 @@
 import { faker } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 
-import { TEXT_TOO_LONG, countChars, readAutofillInput } from "./input";
-import { MAX_BODY_BYTES, MAX_TEXT_CHARS } from "./limits";
+import { MAX_TEXT_CHARS, countChars } from "../protocol";
+import { TEXT_TOO_LONG, readAutofillInput } from "./input";
+import { MAX_BODY_BYTES } from "./limits";
 
 const URL = "http://localhost/api/ai-autofill";
 const CHUNK_BYTES = 4_096;
@@ -40,19 +41,6 @@ const endlessChunkedPost = () => {
     } as RequestInit);
     return { request, stats };
 };
-
-describe("countChars", () => {
-    it("counts code points, not UTF-16 units", () => {
-        // Arrange
-        const samples = { "Fête №1": 7, "😀😀": 2, "": 0, "a\u{1F680}b": 3 };
-
-        // Act
-        const counts = Object.keys(samples).map(countChars);
-
-        // Assert
-        expect(counts).toEqual(Object.values(samples));
-    });
-});
 
 describe("readAutofillInput", () => {
     it("returns the text and its length for valid input", async () => {
