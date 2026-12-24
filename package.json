@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test": "vitest run --config features/ai-autofill/vitest.config.mts"
+    "test": "vitest run --config features/ai-autofill/vitest.config.mts",
+    "eval:ai": "node --env-file-if-exists=.env.local node_modules/vitest/vitest.mjs run --config features/ai-autofill/eval/vitest.live.config.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.120",
