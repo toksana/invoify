@@ -1,6 +1,7 @@
 import { COPY } from "../copy";
 import type { RequestErrorKind } from "../copy";
 import { DAILY_CAP_CODE } from "../protocol";
+import { withTimeout } from "../timeout";
 import type { AutofillResult } from "../types";
 
 /**
@@ -13,6 +14,12 @@ import type { AutofillResult } from "../types";
  */
 
 export const AUTOFILL_ENDPOINT = "/api/ai-autofill";
+
+/**
+ * Longer than the route may run (`maxDuration`, 30 s), so the server's own
+ * answer wins; this only ends a request that a proxy or host left hanging.
+ */
+export const REQUEST_TIMEOUT_MS = 35_000;
 
 export type AutofillResponse =
     | { ok: true; result: AutofillResult }
@@ -130,24 +137,30 @@ const resultFromResponse = async (res: Response): Promise<AutofillResponse> => {
         : failure("invalid_response");
 };
 
+const sendText = async (
+    text: string,
+    fetchImpl: typeof fetch,
+    signal: AbortSignal
+): Promise<AutofillResponse> => {
+    const res = await fetchImpl(AUTOFILL_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        signal,
+    });
+    return res.ok ? resultFromResponse(res) : failureFromResponse(res);
+};
+
 /** Sends the pasted text as is; the server owns the empty and length rules. */
 export const requestAutofill = async (
     text: string,
     { signal, fetchImpl = fetch }: RequestAutofillOptions = {}
 ): Promise<AutofillResponse> => {
-    try {
-        const res = await fetchImpl(AUTOFILL_ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text }),
-            signal,
-        });
-        return res.ok
-            ? await resultFromResponse(res)
-            : await failureFromResponse(res);
-    } catch {
-        // Only the caller's signal cancels this request; whatever the
-        // runtime throws then, it is a cancel, not a network failure.
-        return failure(signal?.aborted === true ? "aborted" : "network");
-    }
+    const sent = await withTimeout(
+        (budget) => sendText(text, fetchImpl, budget),
+        REQUEST_TIMEOUT_MS,
+        signal
+    );
+    if (sent.status === "ok") return sent.value;
+    return failure(sent.status === "error" ? "network" : sent.status);
 };
