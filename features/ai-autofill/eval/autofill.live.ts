@@ -77,18 +77,25 @@ const recordResponse = ({ fixture, calls }: EvalRun): void => {
     writeJson(new URL(`${fixture}.json`, RESPONSES_DIR), output);
 };
 
-/** One after another, so runs do not slow each other down. */
-const runAll = async (): Promise<EvalRun[]> => {
+/** One fixture's runs, one after another. */
+const runRepeatedly = async (fixture: Fixture): Promise<EvalRun[]> => {
     const runs: EvalRun[] = [];
-    for (const fixture of FIXTURE_NAMES.map(loadFixture)) {
-        for (let attempt = 0; attempt < RUNS_PER_FIXTURE; attempt += 1) {
-            const run = await runFixture(fixture);
-            if (shouldRecord && attempt === 0) recordResponse(run);
-            runs.push(run);
-        }
+    for (let attempt = 0; attempt < RUNS_PER_FIXTURE; attempt += 1) {
+        const run = await runFixture(fixture);
+        if (shouldRecord && attempt === 0) recordResponse(run);
+        runs.push(run);
     }
     return runs;
 };
+
+/**
+ * The fixtures run side by side: the wait is on the provider, not on this
+ * machine, and the number of parallel calls stays at one per fixture.
+ */
+const runAll = async (): Promise<EvalRun[]> =>
+    (
+        await Promise.all(FIXTURE_NAMES.map(loadFixture).map(runRepeatedly))
+    ).flat();
 
 const runSummary = (run: EvalRun) => ({
     fixture: run.fixture,
