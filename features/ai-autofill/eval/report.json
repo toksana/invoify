@@ -18,12 +18,12 @@
       "total": 15,
       "value": 0
     },
-    "latencyP50Ms": 2363,
-    "latencyP95Ms": 2693,
+    "latencyP50Ms": 2276,
+    "latencyP95Ms": 2925,
     "fieldAccuracy": {
-      "hits": 329,
+      "hits": 330,
       "total": 330,
-      "value": 0.996969696969697
+      "value": 1
     },
     "hallucination": {
       "hits": 0,
@@ -41,8 +41,8 @@
       "value": 1
     },
     "salvage": {
-      "hits": 15,
-      "total": 15,
+      "hits": 30,
+      "total": 30,
       "value": 1
     },
     "itemAccuracy": {
@@ -51,159 +51,157 @@
       "value": 1
     },
     "extraItems": 0,
-    "costPerRunUsd": 0.0006315666666666667
+    "costPerRunUsd": 0.0006626333333333335
   },
   "runs": [
     {
       "fixture": "eu-format",
-      "durationMs": 2653,
+      "durationMs": 2812,
       "calls": [
         {
-          "inputTokens": 3820,
-          "outputTokens": 573
+          "inputTokens": 4013,
+          "outputTokens": 592
         }
       ],
       "notes": []
     },
     {
       "fixture": "eu-format",
-      "durationMs": 2363,
+      "durationMs": 2230,
       "calls": [
         {
-          "inputTokens": 3820,
-          "outputTokens": 591
+          "inputTokens": 4013,
+          "outputTokens": 598
         }
       ],
-      "notes": [
-        "details.paymentTerms: wrong, expected \"bank transfer within 30 days\" got \"Payment terms: bank transfer within 30 days\""
-      ]
+      "notes": []
     },
     {
       "fixture": "eu-format",
-      "durationMs": 2400,
+      "durationMs": 2276,
       "calls": [
         {
-          "inputTokens": 3820,
-          "outputTokens": 585
+          "inputTokens": 4013,
+          "outputTokens": 581
         }
       ],
       "notes": []
     },
     {
       "fixture": "us-format",
-      "durationMs": 2693,
+      "durationMs": 2925,
       "calls": [
         {
-          "inputTokens": 3819,
-          "outputTokens": 586
+          "inputTokens": 4012,
+          "outputTokens": 611
         }
       ],
       "notes": []
     },
     {
       "fixture": "us-format",
-      "durationMs": 2310,
+      "durationMs": 2276,
       "calls": [
         {
-          "inputTokens": 3819,
-          "outputTokens": 586
+          "inputTokens": 4012,
+          "outputTokens": 611
         }
       ],
       "notes": []
     },
     {
       "fixture": "us-format",
-      "durationMs": 2420,
+      "durationMs": 2629,
       "calls": [
         {
-          "inputTokens": 3819,
-          "outputTokens": 586
+          "inputTokens": 4012,
+          "outputTokens": 611
         }
       ],
       "notes": []
     },
     {
       "fixture": "partial-details",
-      "durationMs": 2393,
+      "durationMs": 2566,
       "calls": [
         {
-          "inputTokens": 3647,
-          "outputTokens": 429
+          "inputTokens": 3840,
+          "outputTokens": 454
         }
       ],
       "notes": []
     },
     {
       "fixture": "partial-details",
-      "durationMs": 2022,
+      "durationMs": 2311,
       "calls": [
         {
-          "inputTokens": 3647,
-          "outputTokens": 429
+          "inputTokens": 3840,
+          "outputTokens": 451
         }
       ],
       "notes": []
     },
     {
       "fixture": "partial-details",
-      "durationMs": 1805,
+      "durationMs": 1928,
       "calls": [
         {
-          "inputTokens": 3647,
-          "outputTokens": 426
+          "inputTokens": 3840,
+          "outputTokens": 451
         }
       ],
       "notes": []
     },
     {
       "fixture": "ambiguous-tax",
-      "durationMs": 2494,
+      "durationMs": 2780,
       "calls": [
         {
-          "inputTokens": 3735,
-          "outputTokens": 477
+          "inputTokens": 3928,
+          "outputTokens": 510
         }
       ],
       "notes": [
-        "details.taxDetails.amount: unclear in the text, got missing",
-        "details.discountDetails.amount: unclear in the text, got missing"
+        "details.taxDetails.amount: unclear in the text, got ambiguous",
+        "details.discountDetails.amount: unclear in the text, got ambiguous"
       ]
     },
     {
       "fixture": "ambiguous-tax",
-      "durationMs": 1934,
+      "durationMs": 2101,
       "calls": [
         {
-          "inputTokens": 3735,
-          "outputTokens": 477
+          "inputTokens": 3928,
+          "outputTokens": 509
         }
       ],
       "notes": [
-        "details.taxDetails.amount: unclear in the text, got missing",
-        "details.discountDetails.amount: unclear in the text, got missing"
+        "details.taxDetails.amount: unclear in the text, got ambiguous",
+        "details.discountDetails.amount: unclear in the text, got ambiguous"
       ]
     },
     {
       "fixture": "ambiguous-tax",
-      "durationMs": 1947,
+      "durationMs": 2085,
       "calls": [
         {
-          "inputTokens": 3735,
-          "outputTokens": 477
+          "inputTokens": 3928,
+          "outputTokens": 509
         }
       ],
       "notes": [
-        "details.taxDetails.amount: unclear in the text, got missing",
-        "details.discountDetails.amount: unclear in the text, got missing"
+        "details.taxDetails.amount: unclear in the text, got ambiguous",
+        "details.discountDetails.amount: unclear in the text, got ambiguous"
       ]
     },
     {
       "fixture": "ambiguous-number",
-      "durationMs": 2516,
+      "durationMs": 2810,
       "calls": [
         {
-          "inputTokens": 3659,
-          "outputTokens": 503
+          "inputTokens": 3852,
+          "outputTokens": 538
         }
       ],
       "notes": [
@@ -213,11 +211,11 @@
     },
     {
       "fixture": "ambiguous-number",
-      "durationMs": 2058,
+      "durationMs": 2233,
       "calls": [
         {
-          "inputTokens": 3659,
-          "outputTokens": 507
+          "inputTokens": 3852,
+          "outputTokens": 528
         }
       ],
       "notes": [
@@ -227,11 +225,11 @@
     },
     {
       "fixture": "ambiguous-number",
-      "durationMs": 2203,
+      "durationMs": 2268,
       "calls": [
         {
-          "inputTokens": 3659,
-          "outputTokens": 507
+          "inputTokens": 3852,
+          "outputTokens": 538
         }
       ],
       "notes": [
