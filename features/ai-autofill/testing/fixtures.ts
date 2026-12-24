@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import { AUTOFILL_FIELDS } from "../fields";
 import type { AutofillField } from "../fields";
+import { wireSchema } from "../wireSchema";
+import type { WireExtraction } from "../wireSchema";
 
 /** Sample texts in `fixtures/`, each with a hand-written expected result. */
 export const FIXTURE_NAMES = [
@@ -88,3 +90,10 @@ export const loadFixture = (name: FixtureName): Fixture => ({
         JSON.parse(readFixture(`expected/${name}.json`))
     ),
 });
+
+/**
+ * The model's raw answer to a fixture, saved unedited by a live eval with
+ * `AI_AUTOFILL_EVAL_RECORD=true`.
+ */
+export const loadResponse = (name: FixtureName): WireExtraction =>
+    wireSchema.parse(JSON.parse(readFixture(`responses/${name}.json`)));

@@ -1,0 +1,52 @@
+{
+  "sender": {
+    "name": null,
+    "email": null,
+    "phone": null,
+    "address": null,
+    "city": null,
+    "zipCode": null,
+    "country": null
+  },
+  "receiver": {
+    "name": "Pellworm Marine",
+    "email": null,
+    "phone": null,
+    "address": null,
+    "city": null,
+    "zipCode": null,
+    "country": null
+  },
+  "invoiceNumber": "QT-88",
+  "issueDate": null,
+  "dueDate": {
+    "iso": null,
+    "relativeDays": 14,
+    "phrase": "in two weeks"
+  },
+  "currency": "EUR",
+  "paymentTerms": "Payment due in two weeks.",
+  "discount": null,
+  "tax": null,
+  "shipping": null,
+  "items": [
+    {
+      "name": "Hull inspection",
+      "description": null,
+      "quantity": "1",
+      "unitPrice": "1.200"
+    },
+    {
+      "name": "Engine overhaul",
+      "description": null,
+      "quantity": "1",
+      "unitPrice": "1,200"
+    },
+    {
+      "name": "Harbour fee",
+      "description": null,
+      "quantity": "2",
+      "unitPrice": "90"
+    }
+  ]
+}

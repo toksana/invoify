@@ -1,0 +1,52 @@
+{
+  "sender": {
+    "name": "Copper Kettle Catering",
+    "email": "billing@copperkettle.example",
+    "phone": "503-555-0142",
+    "address": "480 Alder Street",
+    "city": "Portland",
+    "zipCode": "97205",
+    "country": "USA"
+  },
+  "receiver": {
+    "name": "Northfield Robotics",
+    "email": "ap@northfield.example",
+    "phone": null,
+    "address": "19 Harbor Road",
+    "city": "Seattle",
+    "zipCode": "98101",
+    "country": "USA"
+  },
+  "invoiceNumber": "4471",
+  "issueDate": "2026-12-01",
+  "dueDate": {
+    "iso": null,
+    "relativeDays": 30,
+    "phrase": "Net 30"
+  },
+  "currency": null,
+  "paymentTerms": "Net 30",
+  "discount": "$150.00",
+  "tax": "8.25%",
+  "shipping": null,
+  "items": [
+    {
+      "name": "Holiday lunch buffet",
+      "description": null,
+      "quantity": "2",
+      "unitPrice": "$1,200.50"
+    },
+    {
+      "name": "Coffee service",
+      "description": null,
+      "quantity": "5",
+      "unitPrice": "$85.00"
+    },
+    {
+      "name": "Table rental",
+      "description": null,
+      "quantity": "12",
+      "unitPrice": "$14.25"
+    }
+  ]
+}
