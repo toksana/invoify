@@ -153,4 +153,21 @@ describe("withTimeout", () => {
         // Assert
         expect(result).toEqual({ status: "ok", value });
     });
+
+    it("stops listening to the caller once the task is done", async () => {
+        // Arrange
+        const caller = new AbortController();
+        const seen: AbortSignal[] = [];
+
+        // Act
+        await withTimeout(
+            async (signal) => seen.push(signal),
+            BUDGET_MS,
+            caller.signal
+        );
+        caller.abort();
+
+        // Assert
+        expect(seen[0]?.aborted).toBe(false);
+    });
 });
