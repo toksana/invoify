@@ -31,6 +31,20 @@ const item = z.object({
     unitPrice: rawAmount("Price of one unit."),
 });
 
+/** The answer's fields the model can report under `conflicting`. */
+export const CONFLICT_KEYS = [
+    "invoiceNumber",
+    "issueDate",
+    "dueDate",
+    "currency",
+    "paymentTerms",
+    "discount",
+    "tax",
+    "shipping",
+] as const;
+
+export type ConflictKey = (typeof CONFLICT_KEYS)[number];
+
 /**
  * What the model fills. Deliberately permissive: every leaf is nullable and
  * numbers are raw strings exactly as written, because the AI SDK validates
@@ -66,6 +80,12 @@ export const wireSchema = z.object({
     tax: rawAmount("Tax or VAT as an amount or a percentage."),
     shipping: rawAmount("Shipping cost as an amount or a percentage."),
     items: z.array(item).describe("Line items in the order they appear."),
+    // Strings, not an enum: one unknown name must not cost the whole answer.
+    conflicting: z
+        .array(z.string())
+        .describe(
+            `Names of the fields above for which the text gives two or more different values without settling on one ("either 5% or 8%"). Leave such a field null and list it here. Allowed names: ${CONFLICT_KEYS.join(", ")}. Empty if there are none.`
+        ),
 });
 
 export type WireExtraction = z.infer<typeof wireSchema>;

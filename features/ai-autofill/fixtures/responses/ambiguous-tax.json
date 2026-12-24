@@ -42,5 +42,6 @@
       "quantity": "2",
       "unitPrice": "€75.50"
     }
-  ]
+  ],
+  "conflicting": ["tax", "discount"]
 }

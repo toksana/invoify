@@ -27,6 +27,7 @@ export const emptyWire = (
     tax: null,
     shipping: null,
     items: [],
+    conflicting: [],
     ...overrides,
 });
 

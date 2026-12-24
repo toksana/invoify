@@ -7,8 +7,8 @@
     "details.currency": "EUR"
   },
   "notFilled": {
-    "details.taxDetails.amount": ["ambiguous", "invalid", "missing"],
-    "details.discountDetails.amount": ["ambiguous", "invalid", "missing"]
+    "details.taxDetails.amount": ["ambiguous"],
+    "details.discountDetails.amount": ["ambiguous"]
   },
   "items": [
     {

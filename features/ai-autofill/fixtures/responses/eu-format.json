@@ -21,8 +21,8 @@
   "issueDate": "2026-12-15",
   "dueDate": {
     "iso": "2027-01-14",
-    "relativeDays": null,
-    "phrase": null
+    "relativeDays": 30,
+    "phrase": "bank transfer within 30 days"
   },
   "currency": "EUR",
   "paymentTerms": "bank transfer within 30 days",
@@ -42,5 +42,6 @@
       "quantity": "3",
       "unitPrice": "180,00 €"
     }
-  ]
+  ],
+  "conflicting": []
 }

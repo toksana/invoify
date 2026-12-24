@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AUTOFILL_FIELDS } from "./fields";
 import { toAutofillResult } from "./schema";
 import { emptyParty, emptyWire, item, validParty } from "./testing/wireFactory";
-import { wireSchema } from "./wireSchema";
+import { CONFLICT_KEYS, wireSchema } from "./wireSchema";
 
 describe("toAutofillResult", () => {
     it("reports every field as missing for an empty answer", () => {
@@ -320,6 +320,81 @@ describe("toAutofillResult", () => {
         ]);
     });
 
+    it("reports a conflicting field as ambiguous, even with a value", () => {
+        // Arrange
+        const wire = emptyWire({
+            tax: "19%",
+            discount: null,
+            conflicting: ["tax", "discount"],
+        });
+
+        // Act
+        const result = toAutofillResult(wire);
+
+        // Assert
+        expect(result.values).toEqual({});
+        expect(result.ambiguousFields).toEqual([
+            {
+                path: "details.discountDetails.amount",
+                reason: "The text gives more than one value",
+            },
+            {
+                path: "details.taxDetails.amount",
+                reason: "The text gives more than one value",
+            },
+        ]);
+    });
+
+    it("maps every name the model can report to its own field", () => {
+        // Arrange
+        const wire = emptyWire({ conflicting: [...CONFLICT_KEYS] });
+
+        // Act
+        const { ambiguousFields } = toAutofillResult(wire);
+
+        // Assert
+        const paths = new Set(ambiguousFields.map(({ path }) => path));
+        expect(paths.size).toBe(CONFLICT_KEYS.length);
+    });
+
+    it("ignores a conflicting name that is not a field", () => {
+        // Arrange
+        const wire = emptyWire({
+            tax: "19%",
+            conflicting: [faker.string.uuid(), "sender", "__proto__"],
+        });
+
+        // Act
+        const result = toAutofillResult(wire);
+
+        // Assert
+        expect(result.ambiguousFields).toEqual([]);
+        expect(result.values["details.taxDetails.amount"]).toEqual({
+            amount: 19,
+            amountType: "percentage",
+        });
+    });
+
+    it("does not check the due date against a conflicting issue date", () => {
+        // Arrange
+        const dueDate = { iso: "2026-01-10", relativeDays: null, phrase: null };
+        const wire = emptyWire({ issueDate: "2026-03-01", dueDate });
+
+        // Act
+        const settled = toAutofillResult(wire);
+        const unsettled = toAutofillResult({
+            ...wire,
+            conflicting: ["issueDate"],
+        });
+
+        // Assert
+        expect(settled.values["details.dueDate"]).toBeUndefined();
+        expect(unsettled.values["details.dueDate"]).toEqual({
+            kind: "date",
+            iso: "2026-01-10",
+        });
+    });
+
     it("puts every field in exactly one place for random answers", () => {
         // Arrange
         const maybe = (value: string) =>
@@ -332,6 +407,10 @@ describe("toAutofillResult", () => {
                     issueDate: maybe("2026-03-10"),
                     currency: maybe("USD"),
                     tax: maybe("1.200"),
+                    conflicting: faker.helpers.arrayElements(CONFLICT_KEYS, {
+                        min: 0,
+                        max: 3,
+                    }),
                     discount: maybe("10%"),
                     dueDate: {
                         iso: maybe("2026-04-09"),
