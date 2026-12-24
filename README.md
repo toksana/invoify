@@ -1,3 +1,22 @@
+# AI Invoice Autofill for Invoify
+
+> **This is a fork of [al1abb/invoify](https://github.com/al1abb/invoify) (MIT).** Invoify is the work of its original author. My addition is the AI Autofill module described here. Not affiliated with the original project.
+
+Paste a client's email, review the extracted values, and apply them to the existing invoice form.
+
+![AI Autofill demo](features/ai-autofill/demo.gif)
+
+- **Isolated:** 7 existing files changed (+46 / −8, not counting docs and the lockfile), the feature lives in its own module
+- **Safe by default:** behind a feature flag, nothing is written until the user clicks Apply
+- **Handles bad output:** per-field validation, one retry, unclear values flagged instead of guessed
+- **Tested:** offline unit tests, e2e, and a live eval at about $0.0007 per run
+
+**[How it works, limits and eval results →](features/ai-autofill/README.md)** · [Decision log](PLAN.md#decision-log)
+
+---
+
+_Original Invoify README below._
+
 [![Discord](https://img.shields.io/badge/Discord-%40Invoify-000000?style=flat&logo=Discord&logoColor=#5865F2)](https://discord.gg/uhXKHbVKHZ)
 [![CI](https://github.com/al1abb/invoify/actions/workflows/ci.yml/badge.svg)](https://github.com/al1abb/invoify/actions/workflows/ci.yml)
 # Invoify
