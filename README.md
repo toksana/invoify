@@ -119,7 +119,7 @@ Right-to-left layouts are supported for Arabic and Hebrew. Some PDF translations
 > [!NOTE]
 > [Issue #11](https://github.com/al1abb/invoify/issues/11) reports PDF generation problems in Mozilla Firefox and is still open. The automated tests run against Chromium only, so the current state in Firefox is untested.
 
-Visit the [live demo](https://invoify.vercel.app) to see Invoify in action.
+The [live demo](https://invoify.vercel.app) is the original Invoify, without AI Autofill. To try AI Autofill, run this fork locally: see [AI Autofill](#ai-autofill-optional).
 
 ## Getting Started
 
