@@ -1,0 +1,40 @@
+{
+  "values": {
+    "receiver.name": "Pellworm Marine",
+    "details.invoiceNumber": "QT-88",
+    "details.dueDate": {
+      "kind": "relative",
+      "days": 14,
+      "phrase": "Payment due in two weeks"
+    },
+    "details.currency": "EUR",
+    "details.paymentTerms": "Payment due in two weeks"
+  },
+  "alternatives": {
+    "details.dueDate": [
+      {
+        "kind": "relative",
+        "days": 14,
+        "phrase": "due in two weeks"
+      },
+      {
+        "kind": "relative",
+        "days": 14,
+        "phrase": "in two weeks"
+      }
+    ],
+    "details.paymentTerms": ["due in two weeks"]
+  },
+  "notFilled": {
+    "items[0].unitPrice": ["ambiguous"],
+    "items[1].unitPrice": ["ambiguous"]
+  },
+  "items": [
+    {
+      "name": "Harbour fee",
+      "description": "",
+      "quantity": 2,
+      "unitPrice": 90
+    }
+  ]
+}

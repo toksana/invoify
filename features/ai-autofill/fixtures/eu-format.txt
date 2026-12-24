@@ -1,0 +1,33 @@
+Subject: Invoice for the December work
+
+Hello,
+
+please find the details for the invoice below.
+
+Invoice no.: RE-2026-118
+Invoice date: 15 December 2026
+Due date: 14 January 2027
+
+From:
+Lindenhof Studio
+Ahornweg 12
+10437 Berlin
+Germany
+kontakt@lindenhof.example
++49 30 23125 014
+
+Bill to:
+Brouwer Interieur
+Tulpstraat 8
+3511 AB Utrecht
+Netherlands
+admin@brouwer.example
+
+Website redesign, 1 x 1.200,50 €
+Product photography, 3 x 180,00 €
+Shipping of the prints: 24,90 €
+VAT: 19%
+
+Payment terms: bank transfer within 30 days
+
+Kind regards

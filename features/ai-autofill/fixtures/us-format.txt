@@ -1,0 +1,17 @@
+Hi there,
+
+Could you send the invoice over today? Here is everything you need.
+
+Invoice #4471, dated December 1, 2026. Terms are Net 30.
+
+The invoice comes from Copper Kettle Catering, 480 Alder Street, Portland, 97205, USA (billing@copperkettle.example, 503-555-0142).
+
+Bill it to Northfield Robotics, 19 Harbor Road, Seattle, 98101, USA. Our accounts address is ap@northfield.example.
+
+- Holiday lunch buffet: 2 at $1,200.50 each
+- Coffee service: 5 at $85.00 each
+- Table rental: 12 at $14.25 each
+
+Please take off the $150.00 discount we agreed on, then add 8.25% sales tax.
+
+Thanks!
