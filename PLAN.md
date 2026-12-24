@@ -9,7 +9,7 @@ Add an isolated, opt-in feature that converts pasted client text (email or messa
 ## Baseline & Footprint
 
 - Fork: `toksana/invoify`, identical to `al1abb/invoify@master` at the start of work.
-- Baseline tag: **`baseline-upstream`** (= `upstream/master` at `3859b3c`). All work happens on `feat/ai-autofill`.
+- Baseline tag: **`baseline-upstream`** (= `upstream/master` at `3859b3c`).
 - Footprint metric: `git diff --stat baseline-upstream...HEAD`, reported separately for the feature (`features/ai-autofill/`, `app/api/ai-autofill/`) and for existing Invoify files.
 
 ## Integration Boundaries
@@ -18,7 +18,7 @@ Add an isolated, opt-in feature that converts pasted client text (email or messa
 - **Existing Invoify files** receive minimal mount/wiring edits only:
   - `app/components/invoice/InvoiceForm.tsx` — mounts `<AiAutofillMount />` (renders nothing when the flag is off).
   - `DatePickerFormField.tsx`, `CurrencySelector.tsx` — one `data-field={name}` attribute each on the trigger element, so the highlight can target controls that have no `name` attribute in the DOM.
-  - `package.json` / lockfile (dependencies, `test` script, `lint` script extended to `features/`), `.github/workflows/ci.yml` (unit-test step), `README.md` (short section linking to the feature docs).
+  - `package.json` / lockfile (dependencies, `test` script, `lint` script extended to `features/`), `.github/workflows/ci.yml` (unit-test step), `README.md` (short section linking to the feature docs), new `.env.example`.
   - `tailwind.config.js` — `./features/**/*.{ts,tsx}` added to `content`, so the panel's classes are generated (the PDF stylesheet has its own `content` and is unaffected).
   - `playwright.config.ts` — `webServer.env` builds with `NEXT_PUBLIC_AI_AUTOFILL_ENABLED=true` (the smoke tests run with the panel mounted) and `AI_AUTOFILL_ENABLED=false` (the e2e spec mocks the endpoint; a missed mock gets `404`, never a model call). The spec itself is new: `e2e/ai-autofill.spec.ts`.
 - **No prop wiring:** the form already lives in a `FormProvider` (`contexts/Providers.tsx`), so the autofill adapter reads `setValue` / `getValues` / `watch` through `useFormContext()`.
@@ -66,9 +66,9 @@ Add an isolated, opt-in feature that converts pasted client text (email or messa
 ## Server Guardrails, Privacy & Failure Policy
 
 - **Request order (`server/handler.ts`):** flag off → `404` (body not read) → `resolveCallerContext(req)` → per-IP rate limit (`429` + `Retry-After`, body not read) → body cap / JSON shape (`400`/`413`) → empty text (`400`) → text over `12_000` characters (`413`) → global daily cap (`429` + `Retry-After`, body `code: "daily_cap"`) → model call (`504` on timeout, `502` on provider error). The daily cap is a spend limit, so only valid input that will reach the model consumes it. The body cap reads the stream and stops past the limit, also without `Content-Length`.
-- **Why 12 000 characters:** a cost / latency / abuse guard, not a context-window limit. A client invoice email is typically 0.5–4k characters; 12k leaves room for a long thread with quotes and signatures while rejecting pasted contracts or logs. Counted in code points (`Array.from(text).length`). An initial estimate: the live eval reports input length and tokens per fixture to revisit it.
+- **Why 12 000 characters:** a cost / latency / abuse guard, not a context-window limit. A client invoice email is typically 0.5–4k characters; 12k leaves room for a long thread with quotes and signatures while rejecting pasted contracts or logs. Counted in code points (`Array.from(text).length`). Still an estimate: the eval fixtures are all under 600 characters, so they neither confirm nor correct it.
 - **Caller context seam:** `resolveCallerContext(req)` returns the client IP in this standalone demo (reuses `getClientKey` from `lib/server/rateLimit.ts`); documented extension point for `userId` / `orgId` and permission checks in multi-tenant SaaS.
-- **Privacy & logging:** the UI shows a clear notice (`"Text is sent to Anthropic"`), and **raw pasted text is never logged** on the server or in analytics — logs carry only lengths, timings and counts. Every answer except the kill switch's `404` writes one line: `outcome` (`ok`, `bad_request`, `payload_too_large`, `rate_limited`, `daily_cap`, `timeout`, `error`; slice 5 adds `client_aborted`, `validation_retry_failed`), HTTP `status`, `textLength` (code points), `durationMs`, `errorName`. Never the text, names, emails or bank details from it, the caller's IP or a hash of it.
+- **Privacy & logging:** the UI shows a clear notice (`"Text is sent to Anthropic"`), and **raw pasted text is never logged** on the server or in analytics — logs carry only lengths, timings and counts. Every answer except the kill switch's `404` writes one line: `outcome` (`ok`, `bad_request`, `payload_too_large`, `rate_limited`, `daily_cap`, `timeout`, `client_aborted`, `validation_retry_failed`, `error`), HTTP `status`, `textLength` (code points), `durationMs`, `errorName`. Never the text, names, emails or bank details from it, the caller's IP or a hash of it.
 - **Rate & spend limits:** reuse `rateLimit()` from `lib/server/rateLimit.ts` for the per-IP window (10 requests / 60 s, keys prefixed `ai-autofill:`); a separate global daily counter (300 model calls per UTC day: the handler takes one unit before the first call, the extractor one more before a validation retry; a refused retry keeps the first answer). The counter is per instance, so under Fluid Compute the real ceiling is 300 × instances: in production, set a spend limit on the Anthropic key and add a Vercel Firewall rate-limit rule on `/api/ai-autofill`. The input reader is the feature's own (`server/input.ts`): `lib/server/validateRequest.ts#parseJsonBody` reports invoice-specific errors. `README` documents that in-memory counters reset on serverless cold starts and map to Redis/KV in production.
 - **Time budget & single retry:** `export const maxDuration = 30` (same order as the existing `api/invoice/*` routes); a single `AbortController` budget of 25 s covers the initial structured-output call and at most one retry. AI SDK transport retries are disabled (`maxRetries: 0`) so the budget stays predictable. The retry is triggered by `NoObjectGeneratedError` or by per-field validation issues, and appends the formatted `ZodError` issues to the prompt. The UI shows an explicit `"Processing..."` state.
 - **Field-level & item-level partial salvage:** each scalar field and each line item is validated individually via `safeParse`, so valid fields/items survive even when the retry fails; the response carries `values` (keyed by form path), `items`, `invalidFields` / `ambiguousFields` (`{ path, reason }`) and `missingFields`. Scalar fields and item parts are checked with Invoify's own `InvoiceSchema` / `ItemSchema` validators, so an applied value always passes the form. Nothing overwrites existing user input without an explicit apply.
@@ -97,15 +97,17 @@ Add an isolated, opt-in feature that converts pasted client text (email or messa
   - Layer 3 — pure mapping into form paths and item rows.
   - Layer 4 / guardrails — flag off (UI renders nothing; server `404` before any model call), over-length text (`413`, no model call), exactly one retry on validation failure, raw text never reaches logs.
 - **Live mini-eval (`npm run eval:ai`, manual, not in CI):** 5 fixtures × 3 runs; reports schema pass rate (1st attempt / after retry), field & line-item accuracy, **hallucination rate** (filled where the expected value is `null`), ambiguity/missing recall, salvage rate, latency p50/p95 (of 15 calls), and cost per run from token usage.
-- **Reproducible diff metric:** `features/ai-autofill/scripts/diffstat.sh` reports `git diff --stat baseline-upstream...HEAD` for the feature vs. existing Invoify files.
+- **Reproducible diff metric:** `features/ai-autofill/scripts/diffstat.sh` splits the diff against `baseline-upstream` into feature code, tests and eval, docs, existing Invoify files and the lockfile.
 
-## 5-Day Schedule
+## 5 Steps
 
-- **Day 1:** Fork verification (`npm run build`), baseline tag, `PLAN.md` decisions, Vitest setup, feature flags, `resolveCallerContext()`, no-raw-text-logging rule, rate/daily cap, input cap, and the `POST /api/ai-autofill` stub.
-- **Day 2:** Normalizers (numbers, dates, currency) and `schema.ts` with per-field/per-item `safeParse`; AI SDK extraction with timeout budget and single Zod retry; offline Vitest tests.
-- **Day 3:** Pure `mapper.ts`, `applyToForm.ts` (replace/append choice), `data-field` attributes, highlight + summary list, `"Processing..."` state, privacy notice, `"Not found"` / ambiguous indicators.
-- **Day 4:** Fixtures with captured responses and ground truth, live mini-eval, diff metric, feature README (Limitations: "Panel UI is English-only; in a production integration it would plug into the host's next-intl setup") + root README section, end-to-end checks on all 5 fixtures (plus flag off), 45–60 s Before/After demo video.
-- **Day 5 (Buffer):** Polish edge cases found during testing, refine demo video/Upwork case copy, or prepare a clean PR if the repository/scope warrants it.
+Still open: the live browser check on all 5 fixtures, the demo video and the Upwork copy.
+
+- **Step 1:** Fork verification (`npm run build`), baseline tag, `PLAN.md` decisions, Vitest setup, feature flags, `resolveCallerContext()`, no-raw-text-logging rule, rate/daily cap, input cap, and the `POST /api/ai-autofill` stub.
+- **Step 2:** Normalizers (numbers, dates, currency) and `schema.ts` with per-field/per-item `safeParse`; AI SDK extraction with timeout budget and single Zod retry; offline Vitest tests.
+- **Step 3:** Pure `mapper.ts`, `applyToForm.ts` (replace/append choice), `data-field` attributes, highlight + summary list, `"Processing..."` state, privacy notice, `"Not found"` / ambiguous indicators.
+- **Step 4:** Fixtures with captured responses and ground truth, live mini-eval, diff metric, feature README (Limitations: "Panel UI is English-only; in a production integration it would plug into the host's next-intl setup") + root README section, end-to-end checks on all 5 fixtures (plus flag off), 45–60 s Before/After demo video.
+- **Step 5 (Buffer):** Polish edge cases found during testing, refine demo video/Upwork case copy, or prepare a clean PR if the repository/scope warrants it.
 
 ## Decision log
 
