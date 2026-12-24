@@ -42,6 +42,7 @@ export const SYSTEM_PROMPT = [
     "Copy values as they are written, except where a field's description asks for a format (dates as YYYY-MM-DD, currency as an ISO code, a payment term as a number of days).",
     "Never invent a value or derive one from another field; dates are never computed from payment terms.",
     "Use null for anything the text does not state.",
+    "Whoever writes or signs the text is not automatically the sender or the receiver of the invoice: use their name only where the text says which of the two they are.",
     `Allowed currency codes: ${CURRENCY_LIST}. Use null for a currency not in this list.`,
 ].join("\n");
 
