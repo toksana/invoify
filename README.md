@@ -18,7 +18,7 @@ Paste a client's email, review the extracted values, and apply them to the exist
 _Original Invoify README below._
 
 [![Discord](https://img.shields.io/badge/Discord-%40Invoify-000000?style=flat&logo=Discord&logoColor=#5865F2)](https://discord.gg/uhXKHbVKHZ)
-[![CI](https://github.com/al1abb/invoify/actions/workflows/ci.yml/badge.svg)](https://github.com/al1abb/invoify/actions/workflows/ci.yml)
+[![CI](https://github.com/toksana/invoify/actions/workflows/ci.yml/badge.svg)](https://github.com/toksana/invoify/actions/workflows/ci.yml)
 # Invoify
 
 Invoify is a free, web-based invoice generator built with Next.js, TypeScript, React and the shadcn/ui library. Fill in a form, pick a template, and get a real PDF. No account, no subscription, and nothing about your customers stored on a server.
@@ -134,7 +134,7 @@ Follow these instructions to get Invoify up and running on your local machine.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/al1abb/invoify.git
+   git clone https://github.com/toksana/invoify.git
    cd invoify
    ```
 2. Install dependencies
