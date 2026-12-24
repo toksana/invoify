@@ -1,8 +1,10 @@
 import { anthropic } from "@ai-sdk/anthropic";
 import { Output, generateText } from "ai";
+import type { LanguageModelUsage } from "ai";
 
 import { wireSchema } from "../wireSchema";
-import type { Generate } from "./extract";
+import type { WireExtraction } from "../wireSchema";
+import type { Generate, GenerateArgs } from "./extract";
 
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 
@@ -22,15 +24,21 @@ const PROVIDER_OPTIONS = {
     anthropic: { structuredOutputMode: "jsonTool" },
 } as const;
 
+export interface ModelAnswer {
+    output: WireExtraction;
+    usage: LanguageModelUsage;
+}
+
 /**
- * Production model call. SDK transport retries are off (`maxRetries: 0`):
- * the extractor owns the single retry, so the time budget stays predictable.
+ * One production model call with its token usage, which the live eval
+ * prices. SDK transport retries are off (`maxRetries: 0`): the extractor
+ * owns the single retry, so the time budget stays predictable.
  */
-export const modelGenerate: Generate = async ({
+export const callModel = async ({
     instructions,
     prompt,
     signal,
-}) => {
+}: GenerateArgs): Promise<ModelAnswer> => {
     const result = await generateText({
         model: anthropic(resolveModelId(process.env.AI_AUTOFILL_MODEL)),
         output: Output.object({ schema: wireSchema }),
@@ -40,5 +48,9 @@ export const modelGenerate: Generate = async ({
         maxRetries: 0,
         providerOptions: PROVIDER_OPTIONS,
     });
-    return result.output;
+    return { output: result.output, usage: result.usage };
 };
+
+/** What the endpoint uses: the answer without its usage. */
+export const modelGenerate: Generate = async (args) =>
+    (await callModel(args)).output;
