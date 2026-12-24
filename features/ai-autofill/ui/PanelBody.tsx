@@ -8,7 +8,7 @@ import {
     summaryRows,
 } from "./panelModel";
 import { PasteForm } from "./PasteForm";
-import { ResultPreview } from "./ResultPreview";
+import { PreviewView } from "./PreviewView";
 import type { AutofillPanelModel } from "./useAutofillPanel";
 
 export interface PanelBodyProps {
@@ -26,15 +26,10 @@ export const PanelBody = ({
     const { state } = panel;
     if (state.status === "preview") {
         return (
-            <ResultPreview
-                rows={summaryRows(state.mapped)}
-                items={state.mapped.items}
-                groups={issueGroups(state.result)}
-                askItemsMode={panel.askItemsMode}
-                mode={panel.mode}
-                onModeChange={panel.setMode}
-                onApply={panel.apply}
-                onDiscard={panel.discard}
+            <PreviewView
+                panel={panel}
+                mapped={state.mapped}
+                result={state.result}
             />
         );
     }

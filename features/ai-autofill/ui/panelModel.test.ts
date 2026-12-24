@@ -17,6 +17,7 @@ import {
     stepOfPath,
     summaryRows,
     textStatus,
+    withReplaced,
 } from "./panelModel";
 
 const OPTIONS: MapOptions = {
@@ -241,6 +242,101 @@ describe("summaryRows", () => {
 
         // Assert
         expect(rows).toEqual([]);
+    });
+});
+
+describe("withReplaced", () => {
+    const TAX = "details.taxDetails.amount";
+
+    /** The `replaces` of the only row, given the form's current values. */
+    const replacedBy = (
+        values: AutofillResult["values"],
+        current: Record<string, unknown>
+    ): string | undefined => {
+        const rows = summaryRows(mapResult(result({ values }), OPTIONS));
+        return withReplaced(rows, (path) => current[path])[0].replaces;
+    };
+
+    it("names the user's value that would be overwritten", () => {
+        // Arrange
+        const [mine, ai] = faker.helpers.uniqueArray(faker.company.name, 2);
+
+        // Act
+        const replaces = replacedBy(
+            { "sender.name": ai },
+            { "sender.name": mine }
+        );
+
+        // Assert
+        expect(replaces).toBe(mine);
+    });
+
+    it.each([undefined, null, "", "   "])(
+        "says nothing when the field is empty (%j)",
+        (empty) => {
+            // Arrange & Act
+            const replaces = replacedBy(
+                { "sender.name": faker.company.name() },
+                { "sender.name": empty }
+            );
+
+            // Assert
+            expect(replaces).toBeUndefined();
+        }
+    );
+
+    it("says nothing when the form already holds the same values", () => {
+        for (let run = 0; run < RUNS; run++) {
+            // Arrange
+            const mapped = mapResult(randomResult(), OPTIONS);
+            const current = new Map<string, unknown>(
+                mapped.entries.map(({ path, value }) => [path, value])
+            );
+            const rows = summaryRows(mapped);
+
+            // Act
+            const checked = withReplaced(rows, (path) => current.get(path));
+
+            // Assert
+            expect(checked).toEqual(rows);
+        }
+    });
+
+    it("compares dates by their local day", () => {
+        // Arrange
+        const values = { "details.invoiceDate": "2026-12-01" };
+        const at = (day: number) => ({
+            "details.invoiceDate": new Date(2026, 11, day, 23, 30),
+        });
+
+        // Act
+        const [same, other, broken] = [
+            at(1),
+            at(5),
+            { "details.invoiceDate": new Date(Number.NaN) },
+        ].map((current) => replacedBy(values, current));
+
+        // Assert
+        expect(same).toBeUndefined();
+        expect(other).toBe("2026-12-05");
+        expect(broken).toBeUndefined();
+    });
+
+    it.each<[string, unknown, string, string | undefined]>([
+        ["Invoify's default 0", 0, "amount", undefined],
+        ["a cleared input", "", "amount", undefined],
+        ["the same charge, typed", "10", "percentage", undefined],
+        ["the same number of another type", 10, "amount", "10"],
+        ["another percentage", "7.5", "percentage", "7.5%"],
+    ])("compares a charge with %s", (_label, amount, amountType, expected) => {
+        // Arrange & Act
+        const replaces = replacedBy(
+            { [TAX]: { amount: 10, amountType: "percentage" } },
+            { [TAX]: amount, [CHARGE_TYPE_PATHS[TAX]]: amountType }
+        );
+
+        // Assert
+        expect(replaces).toBe(expected);
     });
 });
 

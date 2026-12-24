@@ -174,6 +174,7 @@ export const PANEL_COPY = {
     processing: "Processing...",
     cancel: "Cancel",
     willFill: "Will be filled",
+    replaces: (value: string): string => `Replaces "${value}"`,
     nothingToFill: "Nothing in this text can fill the form.",
     lineItems: (n: number): string => count(n, "line item", "line items"),
     itemsQuestion:

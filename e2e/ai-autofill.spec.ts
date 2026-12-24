@@ -311,6 +311,42 @@ test.describe("AI autofill", () => {
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
 
+    test("says which of the user's values Apply would replace", async ({
+        page,
+    }) => {
+        // Arrange
+        const problems = collectProblems(page);
+        const answer = mockAnswer();
+        await mockEndpoint(page, answer.result);
+        const [mine, retyped] = faker.helpers.uniqueArray(
+            () => faker.string.alpha(12),
+            2
+        );
+        await openApp(page);
+        await field(page, "sender.name").fill(mine);
+
+        // Act
+        await extract(page, faker.lorem.paragraph());
+
+        // Assert: the filled field is named, the empty ones are not
+        const preview = panel(page);
+        await expect(preview.getByText(`Replaces "${mine}"`)).toBeVisible();
+        await expect(
+            preview.getByText(answer.receiverName, { exact: true })
+        ).toBeVisible();
+        await expect(preview.getByText('Replaces ""')).toHaveCount(0);
+
+        // Act & Assert: it follows edits made while the preview is open
+        await field(page, "sender.name").fill(retyped);
+        await expect(preview.getByText(`Replaces "${retyped}"`)).toBeVisible();
+        await field(page, "sender.name").fill("");
+        await expect(preview.getByText(`Replaces "${retyped}"`)).toHaveCount(0);
+
+        // The preview only reads the form.
+        await expect(field(page, "sender.name")).toHaveValue("");
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
     test("Replace swaps the existing rows for the extracted ones", async ({
         page,
     }) => {

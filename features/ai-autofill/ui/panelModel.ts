@@ -20,6 +20,8 @@ export interface SummaryRow {
     value: string;
     /** How the value was derived ("Computed from "Net 30": …"). */
     note?: string;
+    /** What the form holds now, when applying would overwrite it. */
+    replaces?: string;
     /** Wizard step that holds the field; `undefined` if none does. */
     step: number | undefined;
     stepLabel: string | undefined;
@@ -109,6 +111,44 @@ export const summaryRows = (mapped: MappedAutofill): SummaryRow[] => {
             };
         });
 };
+
+/** The form's current value at a path, whatever it holds. */
+export type ReadValue = (path: string) => unknown;
+
+/** The user's value as the preview shows it; "" when the field is empty. */
+const currentText = (value: unknown): string => {
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? "" : localIsoDate(value);
+    }
+    return typeof value === "string" || typeof value === "number"
+        ? String(value).trim()
+        : "";
+};
+
+/** A charge with its type; Invoify's default 0 means there is none. */
+const currentCharge = (path: ChargeField, readValue: ReadValue): string => {
+    const amount = Number(currentText(readValue(path)));
+    if (amount === 0 || Number.isNaN(amount)) return "";
+    const type = readValue(CHARGE_TYPE_PATHS[path]);
+    return type === "percentage" ? `${amount}%` : String(amount);
+};
+
+/**
+ * The rows with `replaces` set where the form already holds another value,
+ * so the user sees what Apply would overwrite.
+ */
+export const withReplaced = (
+    rows: readonly SummaryRow[],
+    readValue: ReadValue
+): SummaryRow[] =>
+    rows.map((row) => {
+        const current = isChargeField(row.path)
+            ? currentCharge(row.path, readValue)
+            : currentText(readValue(row.path));
+        return current === "" || current === row.value
+            ? row
+            : { ...row, replaces: current };
+    });
 
 const issueRow = ({ path, reason }: FieldIssue): IssueRow => ({
     path,
