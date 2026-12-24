@@ -101,13 +101,13 @@ Add an isolated, opt-in feature that converts pasted client text (email or messa
 
 ## 5 Steps
 
-Still open: the live browser check on all 5 fixtures, the demo video and the Upwork copy.
+Steps 1–4 are done, including the demo video.
 
 - **Step 1:** Fork verification (`npm run build`), baseline tag, `PLAN.md` decisions, Vitest setup, feature flags, `resolveCallerContext()`, no-raw-text-logging rule, rate/daily cap, input cap, and the `POST /api/ai-autofill` stub.
 - **Step 2:** Normalizers (numbers, dates, currency) and `schema.ts` with per-field/per-item `safeParse`; AI SDK extraction with timeout budget and single Zod retry; offline Vitest tests.
 - **Step 3:** Pure `mapper.ts`, `applyToForm.ts` (replace/append choice), `data-field` attributes, highlight + summary list, `"Processing..."` state, privacy notice, `"Not found"` / ambiguous indicators.
 - **Step 4:** Fixtures with captured responses and ground truth, live mini-eval, diff metric, feature README (Limitations: "Panel UI is English-only; in a production integration it would plug into the host's next-intl setup") + root README section, end-to-end checks on all 5 fixtures (plus flag off), 45–60 s Before/After demo video.
-- **Step 5 (Buffer):** Polish edge cases found during testing, refine demo video/Upwork case copy, or prepare a clean PR if the repository/scope warrants it.
+- **Step 5 (Buffer):** Polish edge cases found during testing or prepare a clean PR if the repository/scope warrants it.
 
 ## Decision log
 
