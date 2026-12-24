@@ -1,5 +1,24 @@
+# AI Invoice Autofill for Invoify
+
+> **This is a fork of [al1abb/invoify](https://github.com/al1abb/invoify) (MIT).** Invoify is the work of its original author. My addition is the AI Autofill module described here. Not affiliated with the original project.
+
+Paste a client's email, review the extracted values, and apply them to the existing invoice form.
+
+![AI Autofill demo](features/ai-autofill/demo.gif)
+
+- **Isolated:** 7 existing files changed (+46 / −8, not counting docs and the lockfile), the feature lives in its own module
+- **Safe by default:** behind a feature flag, nothing is written until the user clicks Apply
+- **Handles bad output:** per-field validation, one retry, unclear values flagged instead of guessed
+- **Tested:** offline unit tests, e2e, and a live eval at about $0.0007 per run
+
+**[How it works, limits and eval results →](features/ai-autofill/README.md)** · [Decision log](PLAN.md#decision-log)
+
+---
+
+_Original Invoify README below._
+
 [![Discord](https://img.shields.io/badge/Discord-%40Invoify-000000?style=flat&logo=Discord&logoColor=#5865F2)](https://discord.gg/uhXKHbVKHZ)
-[![CI](https://github.com/al1abb/invoify/actions/workflows/ci.yml/badge.svg)](https://github.com/al1abb/invoify/actions/workflows/ci.yml)
+[![CI](https://github.com/toksana/invoify/actions/workflows/ci.yml/badge.svg)](https://github.com/toksana/invoify/actions/workflows/ci.yml)
 # Invoify
 
 Invoify is a free, web-based invoice generator built with Next.js, TypeScript, React and the shadcn/ui library. Fill in a form, pick a template, and get a real PDF. No account, no subscription, and nothing about your customers stored on a server.
@@ -100,7 +119,7 @@ Right-to-left layouts are supported for Arabic and Hebrew. Some PDF translations
 > [!NOTE]
 > [Issue #11](https://github.com/al1abb/invoify/issues/11) reports PDF generation problems in Mozilla Firefox and is still open. The automated tests run against Chromium only, so the current state in Firefox is untested.
 
-Visit the [live demo](https://invoify.vercel.app) to see Invoify in action.
+The [live demo](https://invoify.vercel.app) is the original Invoify, without AI Autofill. To try AI Autofill, run this fork locally: see [AI Autofill](#ai-autofill-optional).
 
 ## Getting Started
 
@@ -115,7 +134,7 @@ Follow these instructions to get Invoify up and running on your local machine.
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/al1abb/invoify.git
+   git clone https://github.com/toksana/invoify.git
    cd invoify
    ```
 2. Install dependencies
