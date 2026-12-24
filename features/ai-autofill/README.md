@@ -2,6 +2,8 @@
 
 Paste a client's email or message and get draft values in the invoice form: sender, client, dates, currency, line items, discount, tax and shipping.
 
+![Demo: a client's email is extracted, reviewed and applied to the invoice form, and the total is calculated](demo.gif)
+
 It is an optional, isolated addition to Invoify. With the flags off there is no panel and the endpoint answers `404`. It never submits the form, generates a PDF or saves an invoice.
 
 - [Turn it on](#turn-it-on)
