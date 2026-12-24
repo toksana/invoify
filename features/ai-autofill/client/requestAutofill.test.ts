@@ -1,11 +1,13 @@
 import { faker } from "@faker-js/faker";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { RequestErrorKind } from "../copy";
 import { DAILY_CAP_CODE } from "../protocol";
+import { EXTRACTION_TIMEOUT_MS } from "../server/limits";
 import type { AutofillResult } from "../types";
 import {
     AUTOFILL_ENDPOINT,
+    REQUEST_TIMEOUT_MS,
     errorKindForStatus,
     isAutofillResultShape,
     parseRetryAfter,
@@ -50,15 +52,18 @@ const jsonResponse = (
 const fetchReturning = (res: Response) =>
     vi.fn<typeof fetch>().mockResolvedValue(res);
 
+afterEach(() => {
+    vi.useRealTimers();
+});
+
 describe("requestAutofill", () => {
-    it("posts the text unchanged as JSON with the caller's signal", async () => {
+    it("posts the text unchanged as JSON", async () => {
         // Arrange
         const text = `  ${faker.lorem.paragraphs(2)}\n`;
-        const signal = new AbortController().signal;
         const fetchImpl = fetchReturning(jsonResponse(autofillResult()));
 
         // Act
-        await requestAutofill(text, { signal, fetchImpl });
+        await requestAutofill(text, { fetchImpl });
 
         // Assert
         expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -67,7 +72,6 @@ describe("requestAutofill", () => {
         expect(init?.method).toBe("POST");
         expect(init?.headers).toEqual({ "Content-Type": "application/json" });
         expect(JSON.parse(String(init?.body))).toEqual({ text });
-        expect(init?.signal).toBe(signal);
     });
 
     it("returns the served result on 200", async () => {
@@ -273,6 +277,47 @@ describe("requestAutofill", () => {
 
         // Assert
         expect(response).toMatchObject({ ok: false, kind: "aborted" });
+    });
+
+    it("ends a request that hangs as a timeout and cancels it", async () => {
+        // Arrange
+        vi.useFakeTimers();
+        const fetchImpl = vi
+            .fn<typeof fetch>()
+            .mockReturnValue(new Promise(() => {}));
+        const settled = vi.fn();
+
+        // Act
+        const pending = requestAutofill(faker.lorem.sentence(), { fetchImpl });
+        void pending.then(settled);
+        await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+        const settledEarly = settled.mock.calls.length > 0;
+        await vi.advanceTimersByTimeAsync(1);
+
+        // Assert
+        expect(settledEarly).toBe(false);
+        expect(await pending).toMatchObject({ ok: false, kind: "timeout" });
+        expect(fetchImpl.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    });
+
+    it("times out a body that never ends, not only the headers", async () => {
+        // Arrange
+        vi.useFakeTimers();
+        const res = jsonResponse(autofillResult());
+        vi.spyOn(res, "json").mockReturnValue(new Promise(() => {}));
+
+        // Act
+        const pending = requestAutofill(faker.lorem.sentence(), {
+            fetchImpl: fetchReturning(res),
+        });
+        await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+        // Assert
+        expect(await pending).toMatchObject({ ok: false, kind: "timeout" });
+    });
+
+    it("waits longer than the server's own time budget", () => {
+        expect(REQUEST_TIMEOUT_MS).toBeGreaterThan(EXTRACTION_TIMEOUT_MS);
     });
 
     it("answers every error status with a message", async () => {

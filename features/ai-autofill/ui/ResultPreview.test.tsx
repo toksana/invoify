@@ -92,6 +92,32 @@ describe("ResultPreview", () => {
         ]);
     });
 
+    it("shows what a row replaces, and only on that row", () => {
+        // Arrange
+        const answer = result({
+            values: {
+                "sender.name": faker.company.name(),
+                "sender.city": faker.location.city(),
+            },
+        });
+        const current = faker.string.alpha(10);
+        const plain = props(answer);
+        const [first, ...rest] = plain.rows;
+
+        // Act
+        const html = render(
+            <ResultPreview
+                {...plain}
+                rows={[{ ...first, replaces: current }, ...rest]}
+            />
+        );
+
+        // Assert
+        const text = textOf(html);
+        expect(text).toContain(PANEL_COPY.replaces(current));
+        expect(text.split("Replaces").length - 1).toBe(1);
+    });
+
     it("offers no Apply when nothing can be filled", () => {
         // Arrange
         const answer = result({ missingFields: ["sender.name"] });

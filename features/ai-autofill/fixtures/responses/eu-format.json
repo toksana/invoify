@@ -1,0 +1,47 @@
+{
+  "sender": {
+    "name": "Lindenhof Studio",
+    "email": "kontakt@lindenhof.example",
+    "phone": "+49 30 23125 014",
+    "address": "Ahornweg 12",
+    "city": "Berlin",
+    "zipCode": "10437",
+    "country": "Germany"
+  },
+  "receiver": {
+    "name": "Brouwer Interieur",
+    "email": "admin@brouwer.example",
+    "phone": null,
+    "address": "Tulpstraat 8",
+    "city": "Utrecht",
+    "zipCode": "3511 AB",
+    "country": "Netherlands"
+  },
+  "invoiceNumber": "RE-2026-118",
+  "issueDate": "2026-12-15",
+  "dueDate": {
+    "iso": "2027-01-14",
+    "relativeDays": 30,
+    "phrase": "bank transfer within 30 days"
+  },
+  "currency": "EUR",
+  "paymentTerms": "bank transfer within 30 days",
+  "discount": null,
+  "tax": "19%",
+  "shipping": "24,90 €",
+  "items": [
+    {
+      "name": "Website redesign",
+      "description": null,
+      "quantity": "1",
+      "unitPrice": "1.200,50 €"
+    },
+    {
+      "name": "Product photography",
+      "description": null,
+      "quantity": "3",
+      "unitPrice": "180,00 €"
+    }
+  ],
+  "conflicting": []
+}

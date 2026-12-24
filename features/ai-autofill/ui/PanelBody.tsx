@@ -1,6 +1,8 @@
 "use client";
 
+import { PANEL_COPY } from "../copy";
 import { AppliedView } from "./AppliedView";
+import { FocusRegion } from "./FocusRegion";
 import {
     issueGroups,
     markedItemCount,
@@ -8,7 +10,8 @@ import {
     summaryRows,
 } from "./panelModel";
 import { PasteForm } from "./PasteForm";
-import { ResultPreview } from "./ResultPreview";
+import { PreviewView } from "./PreviewView";
+import type { PanelState } from "./panelState";
 import type { AutofillPanelModel } from "./useAutofillPanel";
 
 export interface PanelBodyProps {
@@ -18,23 +21,14 @@ export interface PanelBodyProps {
 }
 
 /** The view for the panel's current state. */
-export const PanelBody = ({
-    panel,
-    activeStep,
-    onGoToStep,
-}: PanelBodyProps) => {
+const PanelView = ({ panel, activeStep, onGoToStep }: PanelBodyProps) => {
     const { state } = panel;
     if (state.status === "preview") {
         return (
-            <ResultPreview
-                rows={summaryRows(state.mapped)}
-                items={state.mapped.items}
-                groups={issueGroups(state.result)}
-                askItemsMode={panel.askItemsMode}
-                mode={panel.mode}
-                onModeChange={panel.setMode}
-                onApply={panel.apply}
-                onDiscard={panel.discard}
+            <PreviewView
+                panel={panel}
+                mapped={state.mapped}
+                result={state.result}
             />
         );
     }
@@ -60,5 +54,36 @@ export const PanelBody = ({
             processing={state.status === "processing"}
             error={state.status === "error" ? state.message : undefined}
         />
+    );
+};
+
+interface ViewIdentity {
+    key: string;
+    label: string;
+}
+
+const PASTE_VIEW: ViewIdentity = { key: "paste", label: PANEL_COPY.title };
+const PREVIEW_VIEW: ViewIdentity = {
+    key: "preview",
+    label: PANEL_COPY.willFill,
+};
+const APPLIED_VIEW: ViewIdentity = {
+    key: "applied",
+    label: PANEL_COPY.filledByAi,
+};
+
+/** Idle, processing and error are one view: the paste form stays mounted. */
+const viewOf = (status: PanelState["status"]): ViewIdentity => {
+    if (status === "preview") return PREVIEW_VIEW;
+    return status === "applied" ? APPLIED_VIEW : PASTE_VIEW;
+};
+
+/** The current view; a change of view keeps the keyboard focus in it. */
+export const PanelBody = (props: PanelBodyProps) => {
+    const { key, label } = viewOf(props.panel.state.status);
+    return (
+        <FocusRegion key={key} label={label}>
+            <PanelView {...props} />
+        </FocusRegion>
     );
 };

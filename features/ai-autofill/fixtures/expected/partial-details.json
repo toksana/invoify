@@ -1,0 +1,15 @@
+{
+  "values": {
+    "receiver.name": "Juniper & Vale Studio",
+    "receiver.email": "mara@junipervale.example",
+    "details.currency": "EUR"
+  },
+  "items": [
+    {
+      "name": "logo refresh",
+      "description": "",
+      "quantity": 1,
+      "unitPrice": 450
+    }
+  ]
+}

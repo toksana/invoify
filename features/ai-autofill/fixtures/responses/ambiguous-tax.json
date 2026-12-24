@@ -1,0 +1,47 @@
+{
+  "sender": {
+    "name": null,
+    "email": null,
+    "phone": null,
+    "address": null,
+    "city": null,
+    "zipCode": null,
+    "country": null
+  },
+  "receiver": {
+    "name": "Hazelmere Books",
+    "email": "orders@hazelmere.example",
+    "phone": null,
+    "address": null,
+    "city": null,
+    "zipCode": null,
+    "country": null
+  },
+  "invoiceNumber": "HB-207",
+  "issueDate": "2026-12-03",
+  "dueDate": {
+    "iso": null,
+    "relativeDays": null,
+    "phrase": null
+  },
+  "currency": "EUR",
+  "paymentTerms": null,
+  "discount": null,
+  "tax": null,
+  "shipping": null,
+  "items": [
+    {
+      "name": "Shop window illustration",
+      "description": null,
+      "quantity": "1",
+      "unitPrice": "€640.00"
+    },
+    {
+      "name": "Bookmark design",
+      "description": null,
+      "quantity": "2",
+      "unitPrice": "€75.50"
+    }
+  ],
+  "conflicting": ["tax", "discount"]
+}

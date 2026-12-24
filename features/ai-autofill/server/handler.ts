@@ -4,14 +4,14 @@ import type { NextRequest } from "next/server";
 import type { RateLimitResult } from "@/lib/server/rateLimit";
 
 import { DAILY_CAP_CODE } from "../protocol";
+import { withTimeout } from "../timeout";
+import type { TimedResult } from "../timeout";
 import type { AutofillResult, Extractor } from "../types";
 import type { CallerContext } from "./callerContext";
 import { ValidationRetryFailedError } from "./errors";
 import { readAutofillInput } from "./input";
 import { secondsUntilNextUtcDay } from "./limits";
 import type { DailyCap } from "./limits";
-import { withTimeout } from "./timeout";
-import type { TimedResult } from "./timeout";
 
 export type AutofillOutcome =
     | "ok"

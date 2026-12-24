@@ -311,6 +311,103 @@ test.describe("AI autofill", () => {
         expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
     });
 
+    test("says which of the user's values Apply would replace", async ({
+        page,
+    }) => {
+        // Arrange
+        const problems = collectProblems(page);
+        const answer = mockAnswer();
+        await mockEndpoint(page, answer.result);
+        const [mine, retyped] = faker.helpers.uniqueArray(
+            () => faker.string.alpha(12),
+            2
+        );
+        await openApp(page);
+        await field(page, "sender.name").fill(mine);
+
+        // Act
+        await extract(page, faker.lorem.paragraph());
+
+        // Assert: the filled field is named, the empty ones are not
+        const preview = panel(page);
+        await expect(preview.getByText(`Replaces "${mine}"`)).toBeVisible();
+        await expect(
+            preview.getByText(answer.receiverName, { exact: true })
+        ).toBeVisible();
+        await expect(preview.getByText('Replaces ""')).toHaveCount(0);
+
+        // Act & Assert: it follows edits made while the preview is open
+        await field(page, "sender.name").fill(retyped);
+        await expect(preview.getByText(`Replaces "${retyped}"`)).toBeVisible();
+        await field(page, "sender.name").fill("");
+        await expect(preview.getByText(`Replaces "${retyped}"`)).toHaveCount(0);
+
+        // The preview only reads the form.
+        await expect(field(page, "sender.name")).toHaveValue("");
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("keyboard focus follows the panel from view to view", async ({
+        page,
+    }) => {
+        // Arrange
+        const problems = collectProblems(page);
+        await mockEndpoint(page, mockAnswer().result);
+        await openApp(page);
+        const view = (name: string): Locator =>
+            panel(page).getByRole("group", { name, exact: true });
+
+        // Act & Assert: each step uses the keyboard only
+        await panelToggle(page).press("Enter");
+        await expect(panelToggle(page)).toBeFocused();
+        await page
+            .getByLabel("Client email or message")
+            .fill(faker.lorem.paragraph());
+        await page
+            .getByRole("button", { name: "Extract fields" })
+            .press("Enter");
+        await expect(view("Will be filled")).toBeFocused();
+        await applyButton(page).press("Enter");
+        await expect(view("Filled by AI")).toBeFocused();
+        await panel(page)
+            .getByRole("button", { name: "Autofill another text" })
+            .press("Enter");
+        await expect(view("Autofill from text")).toBeFocused();
+
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
+    test("an arriving answer never takes focus from a field in use", async ({
+        page,
+    }) => {
+        // Arrange: an answer that waits until the user is typing elsewhere
+        const problems = collectProblems(page);
+        const { result } = mockAnswer();
+        let release = (): void => undefined;
+        const released = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await page.route(ENDPOINT, async (route) => {
+            await released;
+            await route.fulfill({ json: result });
+        });
+        await openApp(page);
+        await panelToggle(page).click();
+        await page
+            .getByLabel("Client email or message")
+            .fill(faker.lorem.paragraph());
+        await page.getByRole("button", { name: "Extract fields" }).click();
+
+        // Act
+        await field(page, "receiver.city").focus();
+        release();
+
+        // Assert
+        await expect(panel(page).getByText("Will be filled")).toBeVisible();
+        await expect(field(page, "receiver.city")).toBeFocused();
+        expect(problems, `page problems:\n${problems.join("\n")}`).toEqual([]);
+    });
+
     test("Replace swaps the existing rows for the extracted ones", async ({
         page,
     }) => {

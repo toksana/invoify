@@ -8,7 +8,7 @@ import { normalizeCurrency } from "./normalize/currency";
 import { normalizeDueDate, normalizeIsoDate } from "./normalize/date";
 import { documentDecimalHint, parseAmount } from "./normalize/number";
 import type { DecimalSeparator } from "./normalize/number";
-import { invalid, missing, ok } from "./normalize/outcome";
+import { ambiguous, invalid, missing, ok } from "./normalize/outcome";
 import type { FieldOutcome } from "./normalize/outcome";
 import type {
     AutofillItem,
@@ -17,7 +17,8 @@ import type {
     Charge,
     FieldIssue,
 } from "./types";
-import type { WireExtraction, WireItem } from "./wireSchema";
+import { CONFLICT_KEYS } from "./wireSchema";
+import type { ConflictKey, WireExtraction, WireItem } from "./wireSchema";
 
 interface Entry<P extends string = string> {
     path: P;
@@ -27,6 +28,7 @@ interface Entry<P extends string = string> {
 type FieldEntry = Entry<AutofillField>;
 
 const NOT_FOUND = "Not found in text";
+const CONFLICTING = "The text gives more than one value";
 const MAX_PERCENT = 100;
 /** "10%", "10 %", "10 percent" and "10 per cent" are percentages. */
 const PERCENT = /%|\bper\s?cent\b/i;
@@ -125,13 +127,61 @@ const partyEntries = (
     }));
 };
 
+/** The form field behind each name the model can report as conflicting. */
+const CONFLICT_PATHS: Readonly<Record<ConflictKey, AutofillField>> = {
+    invoiceNumber: "details.invoiceNumber",
+    issueDate: "details.invoiceDate",
+    dueDate: "details.dueDate",
+    currency: "details.currency",
+    paymentTerms: "details.paymentTerms",
+    discount: "details.discountDetails.amount",
+    tax: "details.taxDetails.amount",
+    shipping: "details.shippingDetails.cost",
+};
+
+/** Form fields the model found several values for; unknown names are ignored. */
+const conflictingPaths = (
+    names: readonly string[]
+): ReadonlySet<AutofillField> => {
+    const reported = new Set(names);
+    return new Set(
+        CONFLICT_KEYS.filter((key) => reported.has(key)).map(
+            (key) => CONFLICT_PATHS[key]
+        )
+    );
+};
+
+/**
+ * A conflicting field is ambiguous whatever else the answer says about it,
+ * so a value the model picked anyway never reaches the form.
+ */
+const withConflicts = (
+    entries: readonly FieldEntry[],
+    conflicts: ReadonlySet<AutofillField>
+): FieldEntry[] =>
+    entries.map((entry) =>
+        conflicts.has(entry.path)
+            ? { path: entry.path, outcome: ambiguous(CONFLICTING) }
+            : entry
+    );
+
+/** The issue date for the due-date checks; an unsettled one checks nothing. */
+const settledIssueDate = (
+    issueDate: FieldOutcome<string>,
+    conflicts: ReadonlySet<AutofillField>
+): string | null =>
+    issueDate.status === "ok" && !conflicts.has(CONFLICT_PATHS.issueDate)
+        ? issueDate.value
+        : null;
+
 /** One entry per `AUTOFILL_FIELDS` path, in the same order. */
 const fieldEntries = (
     wire: WireExtraction,
-    hint: DecimalSeparator | null
+    hint: DecimalSeparator | null,
+    conflicts: ReadonlySet<AutofillField>
 ): FieldEntry[] => {
     const issueDate = normalizeIsoDate(wire.issueDate);
-    const issueIso = issueDate.status === "ok" ? issueDate.value : null;
+    const issueIso = settledIssueDate(issueDate, conflicts);
     return [
         ...partyEntries("sender", wire.sender),
         ...partyEntries("receiver", wire.receiver),
@@ -242,7 +292,11 @@ const issuesWithStatus = (
  */
 export const toAutofillResult = (wire: WireExtraction): AutofillResult => {
     const hint = documentDecimalHint(rawAmounts(wire));
-    const fields = fieldEntries(wire, hint);
+    const conflicts = conflictingPaths(wire.conflicting);
+    const fields = withConflicts(
+        fieldEntries(wire, hint, conflicts),
+        conflicts
+    );
     const checkedItems = wire.items
         .map((item, index) => ({ item, index }))
         .filter(({ item }) => !isBlankItem(item))

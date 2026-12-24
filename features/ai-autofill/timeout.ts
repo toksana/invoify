@@ -17,15 +17,19 @@ const rejectOnAbort = (signal: AbortSignal): Promise<never> =>
     });
 
 /**
- * `AbortSignal.any` exists at runtime (Node ≥ 20.3; CI and Vercel run 22),
- * but the DOM typings of the pinned TypeScript 5.2 predate it.
+ * Aborts `budget` when `parent` does (at once if it already has). Returns
+ * the function that stops listening. `AbortSignal.any` would do the same,
+ * but browsers only have it since 2023–2024, and this also runs there.
  */
-const anySignal = (signals: AbortSignal[]): AbortSignal =>
-    (
-        AbortSignal as typeof AbortSignal & {
-            any: (signals: AbortSignal[]) => AbortSignal;
-        }
-    ).any(signals);
+const followAbort = (
+    parent: AbortSignal | undefined,
+    budget: AbortController
+): (() => void) => {
+    const abort = (): void => budget.abort(parent?.reason);
+    if (parent?.aborted) abort();
+    parent?.addEventListener("abort", abort, { once: true });
+    return () => parent?.removeEventListener("abort", abort);
+};
 
 const classifyFailure = <T>(
     error: unknown,
@@ -38,9 +42,11 @@ const classifyFailure = <T>(
 };
 
 /**
- * Runs `task` under a hard time budget. The task gets an `AbortSignal` to
- * cancel its own work, but the budget does not depend on it: a task that
- * ignores the signal still ends as `timeout` when the budget runs out.
+ * Runs `task` under a hard time budget, on the server (the model call) and
+ * in the browser (the request to the endpoint). The task gets an
+ * `AbortSignal` to cancel its own work, but the budget does not depend on
+ * it: a task that ignores the signal still ends as `timeout` when the
+ * budget runs out.
  *
  * `parentSignal` (the caller's request) also cancels the task; that ends as
  * `aborted`, so a client that went away is not counted as a timeout. Only
@@ -54,17 +60,18 @@ export const withTimeout = async <T>(
 ): Promise<TimedResult<T>> => {
     const budget = new AbortController();
     const timer = setTimeout(() => budget.abort(), timeoutMs);
-    const signal =
-        parentSignal === undefined
-            ? budget.signal
-            : anySignal([budget.signal, parentSignal]);
+    const unfollow = followAbort(parentSignal, budget);
 
     try {
-        const value = await Promise.race([task(signal), rejectOnAbort(signal)]);
+        const value = await Promise.race([
+            task(budget.signal),
+            rejectOnAbort(budget.signal),
+        ]);
         return { status: "ok", value };
     } catch (error) {
         return classifyFailure(error, budget.signal, parentSignal);
     } finally {
         clearTimeout(timer);
+        unfollow();
     }
 };

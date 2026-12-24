@@ -12,6 +12,7 @@ Invoify is a free, web-based invoice generator built with Next.js, TypeScript, R
   - [Table of Contents](#table-of-contents)
   - [Features](#features)
   - [Your data stays in your browser](#your-data-stays-in-your-browser)
+  - [AI Autofill (optional)](#ai-autofill-optional)
   - [Languages](#languages)
   - [Technologies](#technologies)
     - [Core Technologies](#core-technologies)
@@ -53,6 +54,22 @@ Two things worth being clear about:
 
 The only time invoice data leaves your machine is when you generate a PDF or send one by email, and it is not retained afterwards.
 
+If [AI Autofill](#ai-autofill-optional) is switched on, the text you paste into it also leaves your machine: it is sent to Anthropic. It is off by default.
+
+## AI Autofill (optional)
+
+Paste a client's email or message, and the form gets draft values for the parties, dates, line items, tax and discount. You see a preview first, nothing is written until you apply it, and values the text leaves unclear are listed for you to check instead of being guessed.
+
+The feature is off by default. To turn it on, set these in `.env.local` and restart (or rebuild) the app:
+
+```bash
+AI_AUTOFILL_ENABLED=true
+NEXT_PUBLIC_AI_AUTOFILL_ENABLED=true
+ANTHROPIC_API_KEY=your-key
+```
+
+How it works, its limits and its eval results are in [`features/ai-autofill/README.md`](features/ai-autofill/README.md).
+
 ## Languages
 
 Arabic, Azerbaijani, Catalan, Chinese (Simplified), English, French, German, Hebrew, Indonesian, Italian, Japanese, Norwegian (Bokmål), Norwegian (Nynorsk), Polish, Portuguese (Brazil), Serbian, Spanish and Turkish.
@@ -91,7 +108,7 @@ Follow these instructions to get Invoify up and running on your local machine.
 
 ### Prerequisites
 
-- Node.js 20 or later, and npm.
+- Node.js 22 or later, and npm.
 
 ### Installation
 
@@ -106,7 +123,7 @@ Follow these instructions to get Invoify up and running on your local machine.
    ```bash
    npm install
    ```
-3. Create an `.env.local` file. See [Environment variables](#environment-variables) below. You can skip this if you do not need the "send PDF by email" feature.
+3. Create an `.env.local` file, for example with `cp .env.example .env.local`. See [Environment variables](#environment-variables) below. You can skip this if you need neither the "send PDF by email" feature nor AI Autofill.
 4. Start development server
 
    ```bash
@@ -122,6 +139,10 @@ All of these are optional; the app runs without them, minus the features they en
 | --- | --- | --- |
 | `NODEMAILER_EMAIL` | Sending invoices by email | The Gmail address that sends the mail. |
 | `NODEMAILER_PW` | Sending invoices by email | A [Gmail **App Password**](https://support.google.com/accounts/answer/185833), **not** your account password. Requires 2-Step Verification. |
+| `AI_AUTOFILL_ENABLED` | AI Autofill | `true` turns on the endpoint. Anything else is off. |
+| `NEXT_PUBLIC_AI_AUTOFILL_ENABLED` | AI Autofill | `true` shows the panel. Read at build time. |
+| `ANTHROPIC_API_KEY` | AI Autofill | An Anthropic API key. Server only. |
+| `AI_AUTOFILL_MODEL` | Nothing, optional | Model for AI Autofill. Default: `claude-haiku-5-5`. |
 
 ## Development
 
@@ -134,6 +155,8 @@ All of these are optional; the app runs without them, minus the features they en
 | `npm run start` | Serve the production build. |
 | `npm run lint` | ESLint. |
 | `npm run format` | Prettier, writing in place. |
+| `npm test` | Unit tests (Vitest) for AI Autofill. |
+| `npm run eval:ai` | Live eval of AI Autofill. Calls the model, so it needs a key and costs money (well under a cent per text). |
 | `npm run test:e2e` | Playwright end-to-end tests. |
 | `npm run test:e2e:ui` | The same tests in Playwright's UI mode. |
 | `npm run analyze` | Production build with the bundle analyzer. |
@@ -144,11 +167,13 @@ All of these are optional; the app runs without them, minus the features they en
 ### Tests
 
 ```bash
+npm test
+
 npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-The suite builds and serves the production bundle, then runs against it in a desktop and a mobile viewport. CI runs the same typecheck, lint and test steps on every push and pull request. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+The end-to-end suite builds and serves the production bundle, then runs against it in a desktop and a mobile viewport. CI runs the same typecheck, lint and test steps on every push and pull request. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## License
 

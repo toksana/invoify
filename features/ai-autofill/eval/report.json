@@ -1,0 +1,241 @@
+{
+  "model": "claude-haiku-5-5",
+  "date": "2026-12-24",
+  "score": {
+    "runs": 15,
+    "schemaFirstAttempt": {
+      "hits": 15,
+      "total": 15,
+      "value": 1
+    },
+    "answered": {
+      "hits": 15,
+      "total": 15,
+      "value": 1
+    },
+    "retried": {
+      "hits": 0,
+      "total": 15,
+      "value": 0
+    },
+    "latencyP50Ms": 2276,
+    "latencyP95Ms": 2925,
+    "fieldAccuracy": {
+      "hits": 330,
+      "total": 330,
+      "value": 1
+    },
+    "hallucination": {
+      "hits": 0,
+      "total": 174,
+      "value": 0
+    },
+    "missingRecall": {
+      "hits": 168,
+      "total": 168,
+      "value": 1
+    },
+    "flagRecall": {
+      "hits": 12,
+      "total": 12,
+      "value": 1
+    },
+    "salvage": {
+      "hits": 30,
+      "total": 30,
+      "value": 1
+    },
+    "itemAccuracy": {
+      "hits": 27,
+      "total": 27,
+      "value": 1
+    },
+    "extraItems": 0,
+    "costPerRunUsd": 0.0006626333333333335
+  },
+  "runs": [
+    {
+      "fixture": "eu-format",
+      "durationMs": 2812,
+      "calls": [
+        {
+          "inputTokens": 4013,
+          "outputTokens": 592
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "eu-format",
+      "durationMs": 2230,
+      "calls": [
+        {
+          "inputTokens": 4013,
+          "outputTokens": 598
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "eu-format",
+      "durationMs": 2276,
+      "calls": [
+        {
+          "inputTokens": 4013,
+          "outputTokens": 581
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "us-format",
+      "durationMs": 2925,
+      "calls": [
+        {
+          "inputTokens": 4012,
+          "outputTokens": 611
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "us-format",
+      "durationMs": 2276,
+      "calls": [
+        {
+          "inputTokens": 4012,
+          "outputTokens": 611
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "us-format",
+      "durationMs": 2629,
+      "calls": [
+        {
+          "inputTokens": 4012,
+          "outputTokens": 611
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "partial-details",
+      "durationMs": 2566,
+      "calls": [
+        {
+          "inputTokens": 3840,
+          "outputTokens": 454
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "partial-details",
+      "durationMs": 2311,
+      "calls": [
+        {
+          "inputTokens": 3840,
+          "outputTokens": 451
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "partial-details",
+      "durationMs": 1928,
+      "calls": [
+        {
+          "inputTokens": 3840,
+          "outputTokens": 451
+        }
+      ],
+      "notes": []
+    },
+    {
+      "fixture": "ambiguous-tax",
+      "durationMs": 2780,
+      "calls": [
+        {
+          "inputTokens": 3928,
+          "outputTokens": 510
+        }
+      ],
+      "notes": [
+        "details.taxDetails.amount: unclear in the text, got ambiguous",
+        "details.discountDetails.amount: unclear in the text, got ambiguous"
+      ]
+    },
+    {
+      "fixture": "ambiguous-tax",
+      "durationMs": 2101,
+      "calls": [
+        {
+          "inputTokens": 3928,
+          "outputTokens": 509
+        }
+      ],
+      "notes": [
+        "details.taxDetails.amount: unclear in the text, got ambiguous",
+        "details.discountDetails.amount: unclear in the text, got ambiguous"
+      ]
+    },
+    {
+      "fixture": "ambiguous-tax",
+      "durationMs": 2085,
+      "calls": [
+        {
+          "inputTokens": 3928,
+          "outputTokens": 509
+        }
+      ],
+      "notes": [
+        "details.taxDetails.amount: unclear in the text, got ambiguous",
+        "details.discountDetails.amount: unclear in the text, got ambiguous"
+      ]
+    },
+    {
+      "fixture": "ambiguous-number",
+      "durationMs": 2810,
+      "calls": [
+        {
+          "inputTokens": 3852,
+          "outputTokens": 538
+        }
+      ],
+      "notes": [
+        "items[0].unitPrice: unclear in the text, got ambiguous",
+        "items[1].unitPrice: unclear in the text, got ambiguous"
+      ]
+    },
+    {
+      "fixture": "ambiguous-number",
+      "durationMs": 2233,
+      "calls": [
+        {
+          "inputTokens": 3852,
+          "outputTokens": 528
+        }
+      ],
+      "notes": [
+        "items[0].unitPrice: unclear in the text, got ambiguous",
+        "items[1].unitPrice: unclear in the text, got ambiguous"
+      ]
+    },
+    {
+      "fixture": "ambiguous-number",
+      "durationMs": 2268,
+      "calls": [
+        {
+          "inputTokens": 3852,
+          "outputTokens": 538
+        }
+      ],
+      "notes": [
+        "items[0].unitPrice: unclear in the text, got ambiguous",
+        "items[1].unitPrice: unclear in the text, got ambiguous"
+      ]
+    }
+  ]
+}

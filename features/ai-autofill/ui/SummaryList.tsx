@@ -32,6 +32,11 @@ export const SummaryList = ({
                             {row.note}
                         </span>
                     )}
+                    {row.replaces !== undefined && (
+                        <span className="block text-xs text-muted-foreground">
+                            {PANEL_COPY.replaces(row.replaces)}
+                        </span>
+                    )}
                     {isElsewhere(row, activeStep) &&
                         row.step !== undefined &&
                         row.stepLabel !== undefined && (

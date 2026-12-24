@@ -1,0 +1,41 @@
+{
+  "sender": {
+    "name": null,
+    "email": null,
+    "phone": null,
+    "address": null,
+    "city": null,
+    "zipCode": null,
+    "country": null
+  },
+  "receiver": {
+    "name": "Juniper & Vale Studio",
+    "email": "mara@junipervale.example",
+    "phone": null,
+    "address": null,
+    "city": null,
+    "zipCode": null,
+    "country": null
+  },
+  "invoiceNumber": null,
+  "issueDate": null,
+  "dueDate": {
+    "iso": null,
+    "relativeDays": null,
+    "phrase": null
+  },
+  "currency": "EUR",
+  "paymentTerms": null,
+  "discount": null,
+  "tax": null,
+  "shipping": null,
+  "items": [
+    {
+      "name": "Logo refresh",
+      "description": null,
+      "quantity": null,
+      "unitPrice": "€450.00"
+    }
+  ],
+  "conflicting": []
+}
